@@ -439,6 +439,47 @@
     &:where(pre.shiki .line.highlighted.error)::before {
       background-color: color-mix(in oklab, var(--color-error) 50%, transparent);
     }
+    &:where(pre.shiki.line-numbers) {
+      counter-reset: line calc(var(--line-numbers-start, 1) - 1);
+    }
+    &:where(pre.shiki.line-numbers .line) {
+      padding-inline-start: calc(var(--spacing) * 16 * var(--prose-size));
+    }
+    &:where(pre.shiki.line-numbers .line)::before {
+      content: counter(line);
+      counter-increment: line;
+      position: absolute;
+      display: block;
+      inset-block: 0;
+      left: 0;
+      width: calc(var(--spacing) * 12 * var(--prose-size));
+      text-align: center;
+      color: var(--prose-counters);
+    }
+    &:where(pre.shiki.line-numbers.has-diff .line)::after {
+      left: calc(var(--spacing) * 12 * var(--prose-size));
+    }
+    &:where(pre.shiki.line-numbers.has-diff .line.remove)::before {
+      color: var(--prose-body);
+      background-color: color-mix(in oklab, var(--color-code-block-diff-remove) 30%, transparent);
+    }
+    &:where(pre.shiki.line-numbers.has-diff .line.add)::before {
+      color: var(--prose-body);
+      background-color: color-mix(in oklab, var(--color-code-block-diff-add) 30%, transparent);
+    }
+    &:where(pre.shiki.line-numbers .line.highlighted)::before {
+      color: var(--prose-body);
+      background-color: color-mix(in oklab, var(--primary) 30%, transparent);
+    }
+    &:where(pre.shiki.line-numbers .line.highlighted.info)::before {
+      background-color: color-mix(in oklab, var(--color-info) 30%, transparent);
+    }
+    &:where(pre.shiki.line-numbers .line.highlighted.warning)::before {
+      background-color: color-mix(in oklab, var(--color-warning) 30%, transparent);
+    }
+    &:where(pre.shiki.line-numbers .line.highlighted.error)::before {
+      background-color: color-mix(in oklab, var(--color-error) 30%, transparent);
+    }
 
     &:where(figure.code-block) {
       position: relative;
@@ -463,47 +504,6 @@
     }
     &:where(figure.code-block:not([data-titled]) > pre.shiki .line) {
       padding-inline-end: calc(var(--spacing) * 12 * var(--prose-size));
-    }
-    &:where(figure.code-block.line-numbers) {
-      counter-reset: line calc(var(--line-numbers-start, 1) - 1);
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki .line) {
-      padding-inline-start: calc(var(--spacing) * 16 * var(--prose-size));
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki .line)::before {
-      content: counter(line);
-      counter-increment: line;
-      position: absolute;
-      display: block;
-      inset-block: 0;
-      left: 0;
-      width: calc(var(--spacing) * 12 * var(--prose-size));
-      text-align: center;
-      color: var(--prose-counters);
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki.has-diff .line)::after {
-      left: calc(var(--spacing) * 12 * var(--prose-size));
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki.has-diff .line.remove)::before {
-      color: var(--prose-body);
-      background-color: color-mix(in oklab, var(--color-code-block-diff-remove) 30%, transparent);
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki.has-diff .line.add)::before {
-      color: var(--prose-body);
-      background-color: color-mix(in oklab, var(--color-code-block-diff-add) 30%, transparent);
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki .line.highlighted)::before {
-      color: var(--prose-body);
-      background-color: color-mix(in oklab, var(--primary) 30%, transparent);
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki .line.highlighted.info)::before {
-      background-color: color-mix(in oklab, var(--color-info) 30%, transparent);
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki .line.highlighted.warning)::before {
-      background-color: color-mix(in oklab, var(--color-warning) 30%, transparent);
-    }
-    &:where(figure.code-block.line-numbers > pre.shiki .line.highlighted.error)::before {
-      background-color: color-mix(in oklab, var(--color-error) 30%, transparent);
     }
 
     /* header (file name) */

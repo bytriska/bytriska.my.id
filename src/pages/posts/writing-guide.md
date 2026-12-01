@@ -619,6 +619,30 @@ const line3 = 'This is line 3'
 const line4 = 'This is line 4'
 ```
 
+```js:line-numbers [config.js]
+/**
+ * @type {import('vitepress').UserConfig}
+ */
+const config = {
+  // ...
+  // added code // [!code ++]
+  // removed code // [!code --]
+}
+
+export default config
+```
+
+```js:line-numbers
+/**
+ * @type {import('vitepress').UserConfig} // [!code highlight]
+ */
+const config = {
+  // ... // [!code error]
+}
+
+export default config
+```
+
 ## Import Code Snippets
 
 You can import code snippets from existing files via following syntax:
