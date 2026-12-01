@@ -16,6 +16,7 @@ import {
   transformerNotationHighlight,
 } from '@shikijs/transformers'
 import { createHighlighter as createShikiHighlighter } from 'shiki'
+import { parseFenceInfo } from './utils/parse.ts'
 
 export type ThemeOptions =
   | ThemeRegistrationAny
@@ -86,6 +87,7 @@ export async function createHighlighter(
     transformerNotationFocus(),
     transformerNotationErrorLevel(),
     transformerMetaHighlight(),
+    transformerLineNumbers(),
   ] as const
 
   function normalizeLang(lang: string | undefined) {
@@ -104,10 +106,10 @@ export async function createHighlighter(
       )
       await Promise.all(pending.map(p => highlighter.loadLanguage(p as BundledLanguage)))
     },
-    highlight(code, lang, meta) {
+    highlight(code, lang, attrs) {
       return highlighter.codeToHtml(code, {
         lang: normalizeLang(lang),
-        meta: { __raw: meta },
+        meta: { __raw: attrs },
         transformers: [...builtinTransformers, ...(options.shikiTransformers ?? [])],
         ...(typeof options.theme === 'object' && 'light' in options.theme && 'dark' in options.theme
           ? { themes: options.theme, defaultColor: false }
@@ -125,6 +127,27 @@ function transformerDisableVueInterpolation(): ShikiTransformer {
     name: 'local:transformer-disable-vue-interpolation',
     pre(hast) {
       hast.properties['v-pre'] = ''
+    },
+  }
+}
+
+function transformerLineNumbers(): ShikiTransformer {
+  return {
+    name: 'local:transformer-line-numbers',
+    pre(node) {
+      const attrs = this.options.meta?.__raw
+      const parsedAttrs = parseFenceInfo(attrs ?? '')
+
+      if (parsedAttrs.lineNumbers !== true && typeof parsedAttrs.lineNumbers !== 'number') return
+
+      this.addClassToHast(node, 'line-numbers')
+
+      if (typeof parsedAttrs.lineNumbers === 'number') {
+        const base = String(node.properties.style ?? '')
+          .trim()
+          .replace(/;?$/, ';')
+        node.properties.style = `${base === ';' ? '' : `${base} `}--line-numbers-start: ${parsedAttrs.lineNumbers};`
+      }
     },
   }
 }
