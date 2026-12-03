@@ -10,6 +10,7 @@ export interface CodeGroupTab {
 
 export interface CodeGroupProps {
   tabs: CodeGroupTab[]
+  title?: string
 }
 
 export interface CodeGroupSlots {
@@ -18,18 +19,31 @@ export interface CodeGroupSlots {
 </script>
 
 <script setup lang="ts">
-defineProps<CodeGroupProps>()
+withDefaults(defineProps<CodeGroupProps>(), { title: 'Code Examples' })
 defineSlots<CodeGroupSlots>()
 </script>
 
 <template>
-  <TabsRoot :default-value="$props.tabs.length > 0 ? $props.tabs[0].id : undefined">
-    <TabsList class="mb-2">
-      <TabsTrigger v-for="tab in $props.tabs" :key="tab.id" :value="tab.id">
-        <FileIcon aria-hidden="true" />
-        <span>{{ tab.title }}</span>
-      </TabsTrigger>
-    </TabsList>
+  <TabsRoot
+    v-if="$props.tabs.length > 0"
+    :default-value="$props.tabs.length > 0 ? $props.tabs[0].id : undefined"
+    variant="line"
+    class="code-group"
+  >
+    <div class="code-group__header">
+      <TabsList :aria-label="$props.title" class="code-group__tablist min-w-max">
+        <TabsTrigger
+          v-for="tab in $props.tabs"
+          :key="tab.id"
+          :value="tab.id"
+          class="code-group__tabitem flex-none"
+        >
+          <FileIcon aria-hidden="true" />
+          <span>{{ tab.title }}</span>
+        </TabsTrigger>
+      </TabsList>
+    </div>
     <slot />
   </TabsRoot>
+  <slot v-else />
 </template>

@@ -566,6 +566,9 @@
       border-color: transparent;
       background-color: transparent;
     }
+    &:where(.code-block__copy):active {
+      translate: 0;
+    }
     &:where(.code-block__copy):hover {
       color: var(--foreground);
       background-color: var(--muted);
@@ -599,6 +602,67 @@
       ) {
         opacity: 1;
       }
+    }
+
+    /* ---- code group ---- */
+    &:where(.code-group) {
+      --code-group-header-tablist-height: calc(var(--spacing) * 10);
+      --code-group-header-height: calc(var(--code-group-header-tablist-height) + 1.5px);
+
+      position: relative;
+      gap: 0;
+      margin-top: calc(20em / 16);
+      margin-bottom: calc(20em / 16);
+      border: 1px solid var(--prose-pre-border);
+      border-radius: var(--prose-pre-radius);
+      background-color: var(--prose-pre-bg);
+      overflow: hidden;
+    }
+    &:where(.code-group > .code-group__header) {
+      display: flex;
+      padding-inline: calc(var(--spacing) * 2) var(--code-group-header-tablist-height);
+      padding-block-end: 1.5px;
+      border-bottom: 1px solid var(--prose-pre-border);
+      background-color: var(--prose-code-block-header-bg);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    &:where(.code-group .code-group__tablist) {
+      height: var(--code-group-header-tablist-height) !important;
+    }
+    &:where(.code-group .code-group__tabpanel):focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: -2px;
+    }
+    &:where(.code-group .code-group__tabpanel figure.code-block) {
+      position: static;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      background-color: transparent;
+    }
+    &:where(.code-group .code-group__tabpanel figure.code-block > figcaption) {
+      display: none;
+    }
+    &:where(.code-group .code-group__tabpanel figure.code-block > pre.shiki .line) {
+      padding-inline-end: calc(var(--spacing) * 4 * var(--prose-size));
+    }
+    &:where(.code-group .code-group__tabpanel figure.code-block > .code-block__copy) {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      z-index: 1;
+      width: calc(var(--spacing) * 10);
+      height: var(--code-group-header-height);
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      background-color: var(--prose-code-block-header-bg);
+      opacity: 1;
+    }
+    &:where(.code-group .code-group__tabpanel figure.code-block > .code-block__copy):focus-visible {
+      outline-offset: -2px;
     }
 
     /* ---- table (shared) ---- */
