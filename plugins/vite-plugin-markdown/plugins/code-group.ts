@@ -19,7 +19,7 @@ export function codeGroupPlugin(md: InstanceType<typeof MarkdownIt>) {
       const tabs: { title: string; language: string; id: string }[] = []
       const seen = new Set<string>()
 
-      for (let j = i + 1; i < tokens.length; j++) {
+      for (let j = i + 1; j < tokens.length; j++) {
         const token = tokens[j]
         if (token.type === CODE_GROUP_CLOSE && token.level === codeGroupOpen.level) break
         if (token.type !== 'fence' || token.level !== codeGroupOpen.level + 1) continue
