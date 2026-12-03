@@ -37,3 +37,28 @@ export function parseFenceInfo(info: string): FenceMeta {
 
   return { language, title, lineNumbers }
 }
+
+interface ExtractResult {
+  matches?: string
+  value?: string[]
+}
+
+export function extractFenceTitle(attrs: string): ExtractResult {
+  const res = FENCE_META_TITLE_RE.exec(attrs)
+  if (res === null) return {}
+
+  return {
+    matches: res[0],
+    value: [res[1]],
+  }
+}
+
+export function extractFenceLanguage(attrs: string): ExtractResult {
+  const res = FENCE_LANGUAGE_RE.exec(attrs)
+  if (res === null) return {}
+
+  return {
+    matches: res[0],
+    value: [res[1]],
+  }
+}

@@ -12,6 +12,7 @@ import { sfcPlugin } from '@mdit-vue/plugin-sfc'
 import MarkdownIt from 'markdown-it'
 import { createHighlighter } from './highlighter.ts'
 import { codeBlockPlugin } from './plugins/code-block.ts'
+import { codeGroupPlugin } from './plugins/code-group.ts'
 
 export type MarkdownHooks = (md: InstanceType<typeof MarkdownIt>) => Awaitable<void>
 
@@ -77,6 +78,7 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
   }
 
   codeBlockPlugin(md)
+  codeGroupPlugin(md)
 
   ;(options.frontmatter ??= {}).grayMatterOptions ??= {}
 
