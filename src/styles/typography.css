@@ -514,7 +514,7 @@
       display: flex;
       align-items: center;
       gap: calc(var(--spacing) * 2);
-      height: calc(var(--prose-code-block-header-height) - 1px);
+      height: var(--prose-code-block-header-height);
       margin: 0;
       padding-block: calc(var(--spacing) * 2);
       padding-inline: calc(var(--spacing) * 3) var(--prose-code-block-header-height);
@@ -655,8 +655,8 @@
       inset-block-start: 0;
       inset-inline-end: 0;
       z-index: 1;
-      width: calc(var(--code-group-header-height) - 1px);
-      height: calc(var(--code-group-header-height) - 1px);
+      width: calc(var(--prose-code-block-header-height) - 1px);
+      height: calc(var(--prose-code-block-header-height) - 1px);
       margin: 0;
       border: 0;
       border-radius: 0;
