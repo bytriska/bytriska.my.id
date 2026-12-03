@@ -628,6 +628,10 @@
     }
     &:where(.code-group .code-group__tablist) {
       height: calc(var(--prose-code-block-header-height) - 2.5px) !important;
+      min-width: max-content;
+    }
+    &:where(.code-group .code-group__tabitem) {
+      flex: none;
     }
     &:where(.code-group .code-group__tabpanel):focus-visible {
       outline: 2px solid var(--ring);
