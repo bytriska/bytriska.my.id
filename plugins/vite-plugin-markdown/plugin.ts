@@ -1,11 +1,10 @@
 import type { Plugin } from 'vite'
-import type { HighlighterHooks } from './highlighter.ts'
-import type { MarkdownHooks, MarkdownOptions, RenderResult } from './markdown.ts'
+import type { MarkdownOptions, RenderResult } from './markdown.ts'
+import type { Options } from './options.ts'
 import path from 'node:path'
 import { globSync } from 'tinyglobby'
 import { createMarkdownRenderer } from './markdown.ts'
-
-interface RawMarkdownOptions extends Partial<MarkdownOptions> {}
+import { resolveOptions } from './options.ts'
 
 interface FileReader {
   read: (id: string) => Promise<string>
@@ -18,23 +17,6 @@ interface CompileResult {
 
 interface CacheEntry extends CompileResult {
   source: string
-}
-
-export interface Options {
-  /**
-   * Folder to scan for files and generate content metadata.
-   * @default 'src/pages'
-   */
-  contentsFolder?: string
-  /**
-   * Apply layout wrapper to the rendered markdown.
-   * @default ({html}) => `<div>${html}</div>`
-   */
-  applyTemplate?: (result: RenderResult) => string
-  /**
-   * Configure markdown renderer
-   */
-  markdown?: RawMarkdownOptions
 }
 
 const MARKDOWN_RE = /\.md$/
@@ -139,15 +121,15 @@ export function markdown(options: Options = {}): Plugin[] {
       filter: { id: new RegExp(`^${VIRTUAL_PREFIX}${MODULE_MARKDOWN_CONTENTS}$`) },
       async handler() {
         const read = (id: string) => this.fs.readFile(id, { encoding: 'utf8' })
-        const cwd = path.resolve(resolvedOptions.contentsFolder)
+        const files = globSync('**/*.md', { cwd: resolvedOptions.contentsFolder, absolute: true })
 
         const entries = await Promise.all(
-          globSync('**/*.md', { cwd, absolute: true }).map(async f => {
+          files.map(async f => {
             this.addWatchFile(f)
             return compile(f, { read }).then(async res => {
               const r = await res.result
               return {
-                path: `/${path.relative(cwd, f).replace(MARKDOWN_RE, '')}`,
+                path: `/${path.relative(resolvedOptions.contentsFolder, f).replace(MARKDOWN_RE, '')}`,
                 meta: {
                   frontmatter: r.frontmatter,
                   toc: r.headers,
@@ -171,25 +153,6 @@ export function markdown(options: Options = {}): Plugin[] {
   }
 
   return [markdownPlugin, markdownContentsPlugin]
-}
-
-interface ResolvedOptions extends Options {
-  contentsFolder: string
-  applyTemplate: (result: RenderResult) => string
-  markdown: MarkdownOptions
-}
-
-function resolveOptions(options: Options): ResolvedOptions {
-  const defaults: ResolvedOptions = {
-    contentsFolder: 'src/pages',
-    applyTemplate: ({ html }) => `<div>${html}</div>`,
-    markdown: {
-      theme: { light: 'github-light', dark: 'github-dark' },
-      languages: [],
-    },
-  }
-
-  return mergeOptions(defaults, options)
 }
 
 interface RenderContext {
@@ -225,76 +188,4 @@ async function createRenderContext(options: MarkdownOptions): Promise<RenderCont
       })())
     },
   }
-}
-
-function mergeOptions<A extends object, B extends object>(
-  defaults: A,
-  overrides: B,
-  isRoot: boolean = true
-): A & B {
-  const merged: Record<string, any> = { ...defaults }
-
-  for (const key in overrides) {
-    const value = overrides[key]
-    if (value == null) continue
-
-    const existing = merged[key]
-    if (Array.isArray(existing) && Array.isArray(value)) {
-      merged[key] = [...existing, ...value] as any
-      continue
-    }
-
-    if (isObject(existing) && isObject(value)) {
-      if (isRoot && key === 'markdown') {
-        merged[key] = mergeMarkdownOptions(existing, value)
-      } else {
-        merged[key] = mergeOptions(existing, value, false)
-      }
-      continue
-    }
-
-    merged[key] = value as any
-  }
-
-  return merged as A & B
-}
-
-function mergeMarkdownOptions(a: RawMarkdownOptions, b: RawMarkdownOptions) {
-  const merged = mergeOptions(a, b, false)
-  merged.preConfig = mergeMarkdownHooks(a.preConfig, b.preConfig)
-  merged.config = mergeMarkdownHooks(a.config, b.config)
-  merged.shikiConfig = mergeHighlighterHooks(a.shikiConfig, b.shikiConfig)
-  return merged
-}
-
-function mergeMarkdownHooks(
-  a: MarkdownHooks | undefined,
-  b: MarkdownHooks | undefined
-): MarkdownHooks | undefined {
-  if (!a || !b) {
-    return a ?? b
-  }
-
-  return async function (md) {
-    await a(md)
-    await b(md)
-  }
-}
-
-function mergeHighlighterHooks(
-  a: HighlighterHooks | undefined,
-  b: HighlighterHooks | undefined
-): HighlighterHooks | undefined {
-  if (!a || !b) {
-    return a ?? b
-  }
-
-  return async function (hl) {
-    await a(hl)
-    await b(hl)
-  }
-}
-
-function isObject(value: unknown): value is Record<string, any> {
-  return Object.prototype.toString.call(value) === '[object Object]'
 }
