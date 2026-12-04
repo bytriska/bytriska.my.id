@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import markdownContents from 'virtual:markdown-contents'
 import { computed } from 'vue'
 import { HomeLayout } from '@/components/layouts/home'
 import { PostCard } from '@/components/post-card'
@@ -17,6 +18,7 @@ const { allPosts } = usePosts()
 <template>
   <HomeLayout v-bind="{ meta }">
     <CollectionTemplate :title="meta.title" :tagline="meta.description">
+      {{ JSON.stringify(markdownContents) }}
       <PostCard v-for="post in allPosts" :key="post.path" :post="post" />
     </CollectionTemplate>
   </HomeLayout>

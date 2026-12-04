@@ -1,16 +1,31 @@
 import type { Plugin } from 'vite'
 import type { HighlighterHooks } from './highlighter.ts'
 import type { MarkdownHooks, MarkdownOptions, RenderResult } from './markdown.ts'
+import path from 'node:path'
+import { globSync } from 'tinyglobby'
 import { createMarkdownRenderer } from './markdown.ts'
 
 interface RawMarkdownOptions extends Partial<MarkdownOptions> {}
 
-interface CacheEntry {
-  source: string
+interface FileReader {
+  read: (id: string) => Promise<string>
+}
+
+interface CompileResult {
+  result: Promise<RenderResult>
   output: Promise<string>
 }
 
+interface CacheEntry extends CompileResult {
+  source: string
+}
+
 export interface Options {
+  /**
+   * Folder to scan for files and generate content metadata.
+   * @default 'src/pages'
+   */
+  contentsFolder?: string
   /**
    * Apply layout wrapper to the rendered markdown.
    * @default ({html}) => `<div>${html}</div>`
@@ -23,8 +38,10 @@ export interface Options {
 }
 
 const MARKDOWN_RE = /\.md$/
+const MODULE_MARKDOWN_CONTENTS = 'virtual:markdown-contents'
+const VIRTUAL_PREFIX = '/0'
 
-export function markdown(options: Options = {}): Plugin {
+export function markdown(options: Options = {}): Plugin[] {
   const resolvedOptions = resolveOptions(options)
   const cache = new Map<string, CacheEntry>()
 
@@ -49,48 +66,53 @@ export function markdown(options: Options = {}): Plugin {
     )
   }
 
-  async function compile(source: string) {
-    const ctx = await getRenderContext()
-    const result = await ctx.render(source)
+  async function compile(id: string, reader: FileReader): Promise<CompileResult> {
+    const source = await reader.read(id)
 
-    const templateBlock = `<template>${resolvedOptions.applyTemplate(result)}</template>`
+    const hit = cache.get(id)
+    if (hit && hit.source === source) return { output: hit.output, result: hit.result }
+
+    const result = getRenderContext().then(ctx => ctx.render(source))
+    const output = result.then(assembleSfc)
+
+    const entry: CacheEntry = { source, output, result }
+    cache.set(id, entry)
+
+    /**
+     * Never cache a failure, the check is to prevent changing new entry
+     * over a late failure entry from pending process.
+     */
+    output.catch(() => {
+      if (cache.get(id) === entry) cache.delete(id)
+    })
+
+    return { output, result }
+  }
+
+  async function assembleSfc(payload: RenderResult) {
+    const templateBlock = `<template>${resolvedOptions.applyTemplate(payload)}</template>`
 
     return [
-      result.sfc?.script?.content,
-      result.sfc?.scriptSetup?.content,
+      payload.sfc?.script?.content,
+      payload.sfc?.scriptSetup?.content,
       templateBlock,
-      ...(result.sfc?.styles.map(b => b.content) ?? []),
-      ...(result.sfc?.customBlocks.map(b => b.content) ?? []),
+      ...(payload.sfc?.styles.map(b => b.content) ?? []),
+      ...(payload.sfc?.customBlocks.map(b => b.content) ?? []),
     ]
       .filter(Boolean)
       .join('\n')
   }
 
-  return {
+  const markdownPlugin: Plugin = {
     name: 'local:vite-plugin-markdown',
+    enforce: 'pre',
     load: {
       filter: { id: MARKDOWN_RE },
       async handler(id) {
-        this.environment.logger.info(`\n[vite-plugin-markdown] Loading file ${id}`)
-        const source = await this.fs.readFile(id, { encoding: 'utf8' })
+        const read = (id: string) => this.fs.readFile(id, { encoding: 'utf8' })
+        const process = compile(id, { read })
 
-        const hit = cache.get(id)
-        if (hit && hit.source === source) return hit.output
-
-        this.environment.logger.info(`\n[vite-plugin-markdown] Rendering ${id}`)
-        const output = compile(source)
-        const entry: CacheEntry = { source, output }
-        cache.set(id, entry)
-
-        /**
-         * Never cache a failure, the check is to prevent changing new entry
-         * over a late failure entry from pending process.
-         */
-        output.catch(() => {
-          if (cache.get(id) === entry) cache.delete(id)
-        })
-
-        return output
+        return process.then(res => res.output)
       },
     },
     configureServer(server) {
@@ -104,15 +126,62 @@ export function markdown(options: Options = {}): Plugin {
       await disposeRenderContext()
     },
   }
+
+  const markdownContentsPlugin: Plugin = {
+    name: 'local:vite-plugin-markdown:contents',
+    resolveId: {
+      filter: { id: new RegExp(`^${MODULE_MARKDOWN_CONTENTS}$`) },
+      handler(id) {
+        return VIRTUAL_PREFIX + id
+      },
+    },
+    load: {
+      filter: { id: new RegExp(`^${VIRTUAL_PREFIX}${MODULE_MARKDOWN_CONTENTS}$`) },
+      async handler() {
+        const read = (id: string) => this.fs.readFile(id, { encoding: 'utf8' })
+        const cwd = path.resolve(resolvedOptions.contentsFolder)
+
+        const entries = await Promise.all(
+          globSync('**/*.md', { cwd, absolute: true }).map(async f => {
+            this.addWatchFile(f)
+            return compile(f, { read }).then(async res => {
+              const r = await res.result
+              return {
+                path: `/${path.relative(cwd, f).replace(MARKDOWN_RE, '')}`,
+                meta: {
+                  frontmatter: r.frontmatter,
+                  toc: r.headers,
+                },
+              }
+            })
+          })
+        )
+
+        return `export const entries = ${JSON.stringify(entries)}; export default entries;`
+      },
+    },
+    hotUpdate(ctx) {
+      if (!MARKDOWN_RE.test(ctx.file)) return
+
+      const mod = this.environment.moduleGraph.getModuleById(
+        VIRTUAL_PREFIX + MODULE_MARKDOWN_CONTENTS
+      )
+      if (mod) return [...ctx.modules, mod]
+    },
+  }
+
+  return [markdownPlugin, markdownContentsPlugin]
 }
 
 interface ResolvedOptions extends Options {
+  contentsFolder: string
   applyTemplate: (result: RenderResult) => string
   markdown: MarkdownOptions
 }
 
 function resolveOptions(options: Options): ResolvedOptions {
   const defaults: ResolvedOptions = {
+    contentsFolder: 'src/pages',
     applyTemplate: ({ html }) => `<div>${html}</div>`,
     markdown: {
       theme: { light: 'github-light', dark: 'github-dark' },
