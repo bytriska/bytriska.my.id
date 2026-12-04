@@ -31,12 +31,12 @@ defineSlots<CodeGroupSlots>()
     class="code-group"
   >
     <div class="code-group__header">
-      <TabsList :aria-label="$props.title" class="code-group__tablist min-w-max">
+      <TabsList :aria-label="$props.title" class="code-group__tablist">
         <TabsTrigger
           v-for="tab in $props.tabs"
           :key="tab.id"
           :value="tab.id"
-          class="code-group__tabitem flex-none"
+          class="code-group__tabitem"
         >
           <FileIcon aria-hidden="true" />
           <span>{{ tab.title }}</span>
