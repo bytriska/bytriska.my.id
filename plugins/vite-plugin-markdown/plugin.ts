@@ -1,8 +1,12 @@
 import type { Plugin } from 'vite'
+import type { Layout } from '../../src/lib/contents/schema.ts'
+import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
 import type { Options } from './options.ts'
 import path from 'node:path'
 import { globSync } from 'tinyglobby'
+import * as v from 'valibot'
+import { schemas } from '../../src/lib/contents/schema.ts'
 import { createMarkdownRenderer } from './markdown.ts'
 import { resolveOptions } from './options.ts'
 
@@ -109,6 +113,28 @@ export function markdown(options: Options = {}): Plugin[] {
     },
   }
 
+  function toEntry(file: string, result: RenderResult): MarkdownEntry {
+    const raw = result.frontmatter ?? {}
+    const layout = raw.layout as Layout
+
+    const schema = schemas[layout]
+    if (!schema) {
+      throw new Error(`[markdown] ${file}: unknown layout "${String(layout)}"`)
+    }
+
+    const parsed = v.safeParse(schema, raw)
+    if (!parsed.success) {
+      throw new Error(`[markdown] ${file}: ${v.summarize(parsed.issues)}`)
+    }
+
+    return {
+      path: `/${path.relative(resolvedOptions.contentsFolder, file).replace(MARKDOWN_RE, '')}`,
+      layout,
+      frontmatter: parsed.output,
+      headers: result.headers,
+    } as MarkdownEntry
+  }
+
   const markdownContentsPlugin: Plugin = {
     name: 'local:vite-plugin-markdown:contents',
     resolveId: {
@@ -126,16 +152,7 @@ export function markdown(options: Options = {}): Plugin[] {
         const entries = await Promise.all(
           files.map(async f => {
             this.addWatchFile(f)
-            return compile(f, { read }).then(async res => {
-              const r = await res.result
-              return {
-                path: `/${path.relative(resolvedOptions.contentsFolder, f).replace(MARKDOWN_RE, '')}`,
-                meta: {
-                  frontmatter: r.frontmatter,
-                  toc: r.headers,
-                },
-              }
-            })
+            return compile(f, { read }).then(async res => toEntry(f, await res.result))
           })
         )
 

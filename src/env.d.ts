@@ -1,8 +1,5 @@
 declare module 'virtual:markdown-contents' {
-  interface MarkdownEntry {
-    path: string
-    meta: Record<string, unknown>
-  }
+  import type { MarkdownEntry } from '@/lib/contents/types'
 
   export const entries: MarkdownEntry[]
   export default entries
