@@ -13,6 +13,7 @@ import MarkdownIt from 'markdown-it'
 import { createHighlighter } from './highlighter.ts'
 import { codeBlockPlugin } from './plugins/code-block.ts'
 import { codeGroupPlugin } from './plugins/code-group.ts'
+import { calloutPlugin } from './plugins/callout.ts'
 
 export type MarkdownHooks = (md: InstanceType<typeof MarkdownIt>) => Awaitable<void>
 
@@ -79,6 +80,7 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
 
   codeBlockPlugin(md)
   codeGroupPlugin(md)
+  calloutPlugin(md)
 
   ;(options.frontmatter ??= {}).grayMatterOptions ??= {}
 
