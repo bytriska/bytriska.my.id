@@ -26,10 +26,10 @@ function onToggle(event: Event) {
 </script>
 
 <template>
-  <details class="details" :open="open" :name="name" @toggle="onToggle">
+  <details class="details" :open="open" :name="$props.name" @toggle="onToggle">
     <summary class="details__summary">
       <span class="details__title">
-        <slot name="title">{{ title }}</slot>
+        <slot name="title">{{ $props.title }}</slot>
       </span>
       <ChevronDownIcon class="details__chevron" aria-hidden="true" />
     </summary>
