@@ -2,11 +2,11 @@
   --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, monospace;
 
-  --color-info: oklch(62.3% 0.214 259.815);
-  --color-warning: oklch(76.9% 0.188 70.08);
-  --color-error: oklch(63.7% 0.237 25.331);
-  --color-success: oklch(72.3% 0.219 149.579);
-  --color-idea: oklch(70.5% 0.209 60.849);
+  --color-callout-note: oklch(62.3% 0.214 259.815);
+  --color-callout-tip: oklch(72.3% 0.219 149.579);
+  --color-callout-important: oklch(70.5% 0.209 60.849);
+  --color-callout-warning: oklch(76.9% 0.188 70.08);
+  --color-callout-caution: oklch(63.7% 0.237 25.331);
   --color-code-block-diff-remove: oklch(54.01% 0.2141 2.41);
   --color-code-block-diff-remove-foreground: oklch(59.48% 0.2352 7.85);
   --color-code-block-diff-add: oklch(67.65% 0.1688 153.77);
