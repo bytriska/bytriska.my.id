@@ -1,2 +1,2 @@
-export {default as Callout} from './callout.vue'
-export type {CalloutType, CalloutProps, CalloutSlots} from './callout.vue'
+export { default as Callout } from './callout.vue'
+export type { CalloutProps, CalloutSlots, CalloutType } from './callout.vue'

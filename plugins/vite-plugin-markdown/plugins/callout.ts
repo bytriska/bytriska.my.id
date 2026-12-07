@@ -1,11 +1,31 @@
-import type {MarkdownIt} from 'markdown-it'
+import type { MarkdownIt } from 'markdown-it'
+import { alert } from '@mdit/plugin-alert'
 import { container } from '@mdit/plugin-container'
 import { escapeVueProps } from '../utils/render.ts'
 
-const CALLOUT_TYPES = ['info' , 'error' , 'success' , 'warning' , 'idea'] as const
+const CALLOUT_TYPES = ['note', 'tip', 'important', 'warning', 'caution'] as const
 
 export function calloutPlugin(md: InstanceType<typeof MarkdownIt>) {
-  for(let type of CALLOUT_TYPES) {
+  alert(md, {
+    openRenderer(tokens, idx) {
+      const token = tokens[idx]
+      const type = token.markup
+
+      const props = escapeVueProps({ type })
+      return `<Callout v-bind="${props}">`
+    },
+    closeRenderer() {
+      return '</Callout>'
+    },
+    titleRenderer(tokens, idx) {
+      const token = tokens[idx]
+      const title = token.content
+
+      return `<template #title>${md.renderInline(title)}</template>`
+    },
+  })
+
+  for (const type of CALLOUT_TYPES) {
     container(md, {
       name: type,
       openRenderer(tokens, idx) {
@@ -14,13 +34,13 @@ export function calloutPlugin(md: InstanceType<typeof MarkdownIt>) {
 
         const props = escapeVueProps({
           type,
-          title: title || undefined
+          title: title || undefined,
         })
         return `<Callout v-bind="${props}">`
       },
       closeRenderer() {
         return '</Callout>'
-      }
+      },
     })
   }
 }
