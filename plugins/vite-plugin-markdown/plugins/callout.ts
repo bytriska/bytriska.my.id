@@ -1,7 +1,7 @@
 import type { MarkdownIt } from 'markdown-it'
 import { alert } from '@mdit/plugin-alert'
 import { container } from '@mdit/plugin-container'
-import { escapeVueProps } from '../utils/render.ts'
+import { capitalizeString, escapeVueProps } from '../utils/render.ts'
 
 const CALLOUT_TYPES = ['note', 'tip', 'important', 'warning', 'caution'] as const
 
@@ -31,10 +31,11 @@ export function calloutPlugin(md: InstanceType<typeof MarkdownIt>) {
       openRenderer(tokens, idx) {
         const token = tokens[idx]
         const title = token.info.replace(type, '').trim()
+        const titleableType = capitalizeString(type)
 
         const props = escapeVueProps({
           type,
-          title: title || undefined,
+          title: title || titleableType,
         })
         return `<Callout v-bind="${props}">`
       },
