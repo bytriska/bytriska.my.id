@@ -10,9 +10,9 @@ export function calloutPlugin(md: InstanceType<typeof MarkdownIt>) {
     openRenderer(tokens, idx) {
       const token = tokens[idx]
       const type = token.markup
+      const props = escapeVueProps({ type }) as string
 
-      const props = escapeVueProps({ type })
-      return `<Callout v-bind="${props}">`
+      return `<Callout${md.renderer.renderAttrs(token)} v-bind="${props}">`
     },
     closeRenderer() {
       return '</Callout>'
@@ -32,12 +32,12 @@ export function calloutPlugin(md: InstanceType<typeof MarkdownIt>) {
         const token = tokens[idx]
         const title = token.info.replace(type, '').trim()
         const titleableType = capitalizeString(type)
-
         const props = escapeVueProps({
           type,
           title: title || titleableType,
-        })
-        return `<Callout v-bind="${props}">`
+        }) as string
+
+        return `<Callout${md.renderer.renderAttrs(token)} v-bind="${props}">`
       },
       closeRenderer() {
         return '</Callout>'

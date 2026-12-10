@@ -12,8 +12,8 @@ export function detailsPlugin(md: InstanceType<typeof MarkdownIt>) {
       const title = token.info.replace(DETAILS, '').trim()
       const titleableType = capitalizeString(DETAILS)
 
-      const props = escapeVueProps({ title: title || titleableType })
-      return `<Details v-bind="${props}">`
+      const props = escapeVueProps({ title: title || titleableType }) as string
+      return `<Details${md.renderer.renderAttrs(token)} v-bind="${props}">`
     },
     closeRenderer() {
       return '</Details>'
