@@ -94,26 +94,6 @@
   font-size: calc(1rem * var(--prose-size));
   line-height: var(--tw-leading, calc(28rem / 16 * var(--prose-size)));
 
-  & > :where(:first-child):not(:where(.not-prose, .not-prose *)) {
-    margin-top: 0;
-  }
-  & > :where(:last-child):not(:where(.not-prose, .not-prose *)) {
-    margin-bottom: 0;
-  }
-
-  & > :where(ul) > :where(li) :where(p):not(:where(.not-prose, .not-prose *)) {
-    margin-top: calc(12em / 16);
-    margin-bottom: calc(12em / 16);
-  }
-  & > :where(ul) > :where(li) > :where(p:first-child):not(:where(.not-prose, .not-prose *)),
-  & > :where(ol) > :where(li) > :where(p:first-child):not(:where(.not-prose, .not-prose *)) {
-    margin-top: calc(20em / 16);
-  }
-  & > :where(ul) > :where(li) > :where(p:last-child):not(:where(.not-prose, .not-prose *)),
-  & > :where(ol) > :where(li) > :where(p:last-child):not(:where(.not-prose, .not-prose *)) {
-    margin-bottom: calc(20em / 16);
-  }
-
   & :where(:not(.not-prose, .not-prose *)) {
     /* ---- lead ---- */
     &:where(.lead) {
@@ -289,12 +269,6 @@
     &:where(.callout__content a:not([data-card])) {
       color: inherit;
     }
-    &:where(.callout__content > :first-child) {
-      margin-top: 0;
-    }
-    &:where(.callout__content > :last-child) {
-      margin-bottom: 0;
-    }
 
     /* ---- details ---- */
     &:where(.details) {
@@ -366,12 +340,6 @@
     &:where(.details__content li) {
       margin-top: calc(4em / 14);
       margin-bottom: calc(4em / 14);
-    }
-    &:where(.details__content > :first-child) {
-      margin-top: 0;
-    }
-    &:where(.details__content > :last-child) {
-      margin-bottom: 0;
     }
 
     /* details: open/close animation (progressive enhancement) */
@@ -925,6 +893,37 @@
     &:where(thead th, thead td) {
       border-bottom: 1px solid var(--prose-th-borders);
     }
+  }
+
+  & > :where(:first-child):not(:where(.not-prose, .not-prose *)) {
+    margin-top: 0;
+  }
+  & > :where(:last-child):not(:where(.not-prose, .not-prose *)) {
+    margin-bottom: 0;
+  }
+
+  & > :where(ul) > :where(li) :where(p):not(:where(.not-prose, .not-prose *)) {
+    margin-top: calc(12em / 16);
+    margin-bottom: calc(12em / 16);
+  }
+  & > :where(ul) > :where(li) > :where(p:first-child):not(:where(.not-prose, .not-prose *)),
+  & > :where(ol) > :where(li) > :where(p:first-child):not(:where(.not-prose, .not-prose *)) {
+    margin-top: calc(20em / 16);
+  }
+  & > :where(ul) > :where(li) > :where(p:last-child):not(:where(.not-prose, .not-prose *)),
+  & > :where(ol) > :where(li) > :where(p:last-child):not(:where(.not-prose, .not-prose *)) {
+    margin-bottom: calc(20em / 16);
+  }
+
+  &
+    :where(.callout__content, .details__content)
+    > :where(:first-child):not(:where(.not-prose, .not-prose *)) {
+    margin-top: 0;
+  }
+  &
+    :where(.callout__content, .details__content)
+    > :where(:last-child):not(:where(.not-prose, .not-prose *)) {
+    margin-bottom: 0;
   }
 }
 
