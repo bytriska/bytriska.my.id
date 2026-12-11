@@ -9,17 +9,12 @@ export interface TableWrapperSlots {
 </script>
 
 <script setup lang="ts">
-withDefaults(defineProps<TableWrapperProps>(), {label: 'Scrollable table'})
+withDefaults(defineProps<TableWrapperProps>(), { label: 'Scrollable table' })
 defineSlots<TableWrapperSlots>()
 </script>
 
 <template>
-  <div
-    tabindex="0"
-    role="region"
-    :aria-label="$props.label"
-    class="table__wrapper"
-  >
-    <slot></slot>
+  <div tabindex="0" role="region" :aria-label="$props.label" class="table__wrapper">
+    <slot />
   </div>
 </template>

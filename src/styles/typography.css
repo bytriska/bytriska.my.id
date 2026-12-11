@@ -877,7 +877,7 @@
   }
 
   &:not(.prose-table-flat) :where(:not(.not-prose, .not-prose *)) {
-    &:where(.table-wrapper) {
+    &:where(.table__wrapper) {
       background: var(--prose-table-bg);
       border: 1px solid var(--prose-table-border);
       border-radius: var(--prose-table-radius);
