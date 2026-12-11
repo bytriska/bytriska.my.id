@@ -589,22 +589,22 @@
       background-color: color-mix(in oklab, var(--primary) 50%, transparent);
     }
     &:where(pre.shiki .line.highlighted.info) {
-      background-color: color-mix(in oklab, var(--color-info) 10%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-info) 10%, transparent);
     }
     &:where(pre.shiki .line.highlighted.info)::before {
-      background-color: color-mix(in oklab, var(--color-info) 50%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-info) 50%, transparent);
     }
     &:where(pre.shiki .line.highlighted.warning) {
-      background-color: color-mix(in oklab, var(--color-warning) 10%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-warning) 10%, transparent);
     }
     &:where(pre.shiki .line.highlighted.warning)::before {
-      background-color: color-mix(in oklab, var(--color-warning) 50%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-warning) 50%, transparent);
     }
     &:where(pre.shiki .line.highlighted.error) {
-      background-color: color-mix(in oklab, var(--color-error) 10%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-error) 10%, transparent);
     }
     &:where(pre.shiki .line.highlighted.error)::before {
-      background-color: color-mix(in oklab, var(--color-error) 50%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-error) 50%, transparent);
     }
     &:where(pre.shiki.line-numbers) {
       counter-reset: line calc(var(--line-numbers-start, 1) - 1);
@@ -639,13 +639,13 @@
       background-color: color-mix(in oklab, var(--primary) 30%, transparent);
     }
     &:where(pre.shiki.line-numbers .line.highlighted.info)::before {
-      background-color: color-mix(in oklab, var(--color-info) 30%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-info) 30%, transparent);
     }
     &:where(pre.shiki.line-numbers .line.highlighted.warning)::before {
-      background-color: color-mix(in oklab, var(--color-warning) 30%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-warning) 30%, transparent);
     }
     &:where(pre.shiki.line-numbers .line.highlighted.error)::before {
-      background-color: color-mix(in oklab, var(--color-error) 30%, transparent);
+      background-color: color-mix(in oklab, var(--color-code-block-highlighted-error) 30%, transparent);
     }
 
     &:where(figure.code-block) {
