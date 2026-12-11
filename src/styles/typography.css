@@ -846,6 +846,21 @@
       font-weight: 600;
     }
 
+    /* ---- table scroll wrapper ---- */
+    &:where(.table__wrapper) {
+      margin-top: calc(32em / 16);
+      margin-bottom: calc(32em / 16);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+    &:where(.table__wrapper):focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+    &:where(.table__wrapper > table) {
+      margin: 0;
+    }
+
     /* ---- links ---- */
     &:where(a:not([data-card])) {
       color: var(--prose-links);
@@ -862,13 +877,14 @@
   }
 
   &:not(.prose-table-flat) :where(:not(.not-prose, .not-prose *)) {
+    &:where(.table-wrapper) {
+      background: var(--prose-table-bg);
+      border: 1px solid var(--prose-table-border);
+      border-radius: var(--prose-table-radius);
+    }
     &:where(table) {
       border-collapse: separate;
       border-spacing: 0;
-      background: var(--prose-table-bg);
-      border-radius: var(--prose-table-radius);
-      border: 1px solid var(--prose-table-border);
-      overflow: hidden;
     }
     &:where(th) {
       text-align: start;

@@ -16,6 +16,7 @@ import { codeBlockPlugin } from './plugins/code-block.ts'
 import { codeGroupPlugin } from './plugins/code-group.ts'
 import { detailsPlugin } from './plugins/details.ts'
 import { emojiPlugin } from './plugins/emoji.ts'
+import { tablePlugin } from './plugins/table.ts'
 
 export type MarkdownHooks = (md: InstanceType<typeof MarkdownIt>) => Awaitable<void>
 
@@ -85,6 +86,7 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
   calloutPlugin(md)
   detailsPlugin(md)
   emojiPlugin(md)
+  tablePlugin(md)
 
   ;(options.frontmatter ??= {}).grayMatterOptions ??= {}
 
