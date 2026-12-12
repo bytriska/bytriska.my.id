@@ -1,3 +1,4 @@
+import { LinkIcon } from '@lucide/vue'
 import { createApp as createClientApp, createSSRApp } from 'vue'
 import App from '@/app.vue'
 import { Callout } from '@/components/markdown-ui/callout'
@@ -16,6 +17,7 @@ export function createApp() {
   app.component('CodeGroupPanel', CodeGroupPanel)
   app.component('Callout', Callout)
   app.component('Details', Details)
+  app.component('PermalinkIcon', LinkIcon)
 
   app.use(router)
 

@@ -54,6 +54,11 @@
   /* misc */
   --prose-link-underline-offset: 3.5px;
   --prose-link-underline-thickness: 1.5px;
+
+  /* heading anchor */
+  --prose-heading-anchor: var(--muted-foreground);
+  --prose-heading-anchor-hover: var(--foreground);
+  --prose-heading-scroll-margin: calc(var(--spacing) * 2);
 }
 
 @custom-variant prose-headings (& :is(:where(h1, h2, h3, h4, h5, h6, th):not(:where(.not-prose, .not-prose *))));
@@ -425,8 +430,74 @@
       font-weight: 700;
       color: inherit;
     }
+
+    /* ---- heading anchor ---- */
+    &:where(.heading__wrapper) {
+      margin-top: calc(24em / 16);
+      margin-bottom: calc(8em / 16);
+    }
+    &:where(.heading__wrapper:has(> h2)) {
+      margin-top: calc(48em / 16);
+      margin-bottom: calc(24em / 16);
+    }
+    &:where(.heading__wrapper:has(> h3)) {
+      margin-top: calc(32em / 16);
+      margin-bottom: calc(12em / 16);
+    }
+    &:where(.heading__wrapper:has(> h4)) {
+      margin-top: calc(24em / 16);
+      margin-bottom: calc(8em / 16);
+    }
+    &:where(.heading__wrapper + *) {
+      margin-top: 0;
+    }
+    &:where(.heading__title) {
+      display: inline;
+      margin: 0;
+      scroll-margin-top: var(--prose-heading-scroll-margin);
+      overflow-wrap: anywhere;
+    }
+    &:where(.heading__title:focus:not(:focus-visible)) {
+      outline: none;
+    }
+    &:where(.heading__anchor) {
+      margin-inline-start: calc(var(--spacing) * 2 * var(--prose-size));
+      color: var(--prose-heading-anchor);
+      font-weight: 400;
+      text-decoration: none;
+      white-space: nowrap;
+      transition:
+        opacity 0.15s,
+        color 0.15s;
+    }
+    &:where(.heading__anchor:hover) {
+      color: var(--prose-heading-anchor-hover);
+    }
+    &:where(.heading__anchor:focus-visible) {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+    &:where(.heading__anchor svg) {
+      display: inline-block;
+      width: 0.75em;
+      height: 0.75em;
+      vertical-align: baseline;
+    }
     &:where(hr + *, h2 + *, h3 + *, h4 + *) {
       margin-top: 0;
+    }
+
+    @media (hover: hover) {
+      &:where(.heading__anchor) {
+        opacity: 0;
+      }
+      &:where(
+        .heading__wrapper:hover .heading__anchor,
+        .heading__wrapper:focus-within .heading__anchor
+      ) {
+        opacity: 1;
+      }
     }
 
     /* ---- media ---- */
@@ -589,22 +660,46 @@
       background-color: color-mix(in oklab, var(--primary) 50%, transparent);
     }
     &:where(pre.shiki .line.highlighted.info) {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-info) 10%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-info) 10%,
+        transparent
+      );
     }
     &:where(pre.shiki .line.highlighted.info)::before {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-info) 50%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-info) 50%,
+        transparent
+      );
     }
     &:where(pre.shiki .line.highlighted.warning) {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-warning) 10%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-warning) 10%,
+        transparent
+      );
     }
     &:where(pre.shiki .line.highlighted.warning)::before {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-warning) 50%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-warning) 50%,
+        transparent
+      );
     }
     &:where(pre.shiki .line.highlighted.error) {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-error) 10%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-error) 10%,
+        transparent
+      );
     }
     &:where(pre.shiki .line.highlighted.error)::before {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-error) 50%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-error) 50%,
+        transparent
+      );
     }
     &:where(pre.shiki.line-numbers) {
       counter-reset: line calc(var(--line-numbers-start, 1) - 1);
@@ -639,13 +734,25 @@
       background-color: color-mix(in oklab, var(--primary) 30%, transparent);
     }
     &:where(pre.shiki.line-numbers .line.highlighted.info)::before {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-info) 30%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-info) 30%,
+        transparent
+      );
     }
     &:where(pre.shiki.line-numbers .line.highlighted.warning)::before {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-warning) 30%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-warning) 30%,
+        transparent
+      );
     }
     &:where(pre.shiki.line-numbers .line.highlighted.error)::before {
-      background-color: color-mix(in oklab, var(--color-code-block-highlighted-error) 30%, transparent);
+      background-color: color-mix(
+        in oklab,
+        var(--color-code-block-highlighted-error) 30%,
+        transparent
+      );
     }
 
     &:where(figure.code-block) {
@@ -847,7 +954,7 @@
     }
 
     /* ---- links ---- */
-    &:where(a:not([data-card])) {
+    &:where(a:not([data-card], .heading__anchor)) {
       color: var(--prose-links);
       transition: opacity 0.2s;
       font-weight: 500;
@@ -856,7 +963,7 @@
       text-decoration-color: var(--prose-link-decoration);
       text-decoration-thickness: var(--prose-link-underline-thickness);
     }
-    &:where(a:not([data-card])):hover {
+    &:where(a:not([data-card], .heading__anchor)):hover {
       opacity: 80%;
     }
   }

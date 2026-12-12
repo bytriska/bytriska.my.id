@@ -11,6 +11,7 @@ import { headersPlugin } from '@mdit-vue/plugin-headers'
 import { sfcPlugin } from '@mdit-vue/plugin-sfc'
 import MarkdownIt from 'markdown-it'
 import { createHighlighter } from './highlighter.ts'
+import { anchorPlugin } from './plugins/anchor.ts'
 import { calloutPlugin } from './plugins/callout.ts'
 import { codeBlockPlugin } from './plugins/code-block.ts'
 import { codeGroupPlugin } from './plugins/code-group.ts'
@@ -80,6 +81,7 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
     await options.preConfig(md)
   }
 
+  anchorPlugin(md)
   codeBlockPlugin(md)
   codeGroupPlugin(md)
   calloutPlugin(md)

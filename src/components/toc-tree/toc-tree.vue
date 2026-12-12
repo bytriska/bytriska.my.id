@@ -3,7 +3,7 @@ import type { MarkdownHeading } from '@/types'
 import { Link } from '@/components/ui/link'
 
 export interface TocTreeProps {
-  toc?: MarkdownHeading[]
+  toc?: (MarkdownHeading & { link?: string })[]
 }
 </script>
 
@@ -17,7 +17,7 @@ defineProps<TocTreeProps>()
     class="flex flex-col list-none [&_a]:font-normal [&_a]:text-foreground [&_a]:justify-start [&_a]:px-0"
   >
     <li v-for="heading in $props.toc" :key="heading.slug">
-      <Link :href="heading.path" block>
+      <Link :href="heading.link" block>
         {{ heading.title }}
       </Link>
       <TocTree v-if="heading.children.length" :toc="heading.children" class="ms-4" />
