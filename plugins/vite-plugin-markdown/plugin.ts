@@ -24,8 +24,8 @@ interface CacheEntry extends CompileResult {
 }
 
 const MARKDOWN_RE = /\.md$/
-const MODULE_MARKDOWN_CONTENTS = 'virtual:markdown-contents'
-const VIRTUAL_PREFIX = '/0'
+const MARKDOWN_CONTENTS_MODULE_ID = 'virtual:markdown-contents'
+const MODULE_ID_VIRTUAL_PREFIX = '\0'
 
 export function markdown(options: Options = {}): Plugin[] {
   const resolvedOptions = resolveOptions(options)
@@ -138,13 +138,13 @@ export function markdown(options: Options = {}): Plugin[] {
   const markdownContentsPlugin: Plugin = {
     name: 'local:vite-plugin-markdown:contents',
     resolveId: {
-      filter: { id: new RegExp(`^${MODULE_MARKDOWN_CONTENTS}$`) },
+      filter: { id: new RegExp(`^${MARKDOWN_CONTENTS_MODULE_ID}$`) },
       handler(id) {
-        return VIRTUAL_PREFIX + id
+        return MODULE_ID_VIRTUAL_PREFIX + id
       },
     },
     load: {
-      filter: { id: new RegExp(`^${VIRTUAL_PREFIX}${MODULE_MARKDOWN_CONTENTS}$`) },
+      filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX}${MARKDOWN_CONTENTS_MODULE_ID}$`) },
       async handler() {
         const read = (id: string) => this.fs.readFile(id, { encoding: 'utf8' })
         const files = globSync('**/*.md', { cwd: resolvedOptions.contentsFolder, absolute: true })
@@ -163,7 +163,7 @@ export function markdown(options: Options = {}): Plugin[] {
       if (!MARKDOWN_RE.test(ctx.file)) return
 
       const mod = this.environment.moduleGraph.getModuleById(
-        VIRTUAL_PREFIX + MODULE_MARKDOWN_CONTENTS
+        MODULE_ID_VIRTUAL_PREFIX + MARKDOWN_CONTENTS_MODULE_ID
       )
       if (mod) return [...ctx.modules, mod]
     },
