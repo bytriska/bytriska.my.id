@@ -7,3 +7,7 @@ export function escapeVueProps(props: unknown) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
 }
+
+export function capitalizeString(str: string) {
+  return str.charAt(0).toUpperCase().concat(str.slice(1))
+}

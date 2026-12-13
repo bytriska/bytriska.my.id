@@ -11,8 +11,11 @@ import { headersPlugin } from '@mdit-vue/plugin-headers'
 import { sfcPlugin } from '@mdit-vue/plugin-sfc'
 import MarkdownIt from 'markdown-it'
 import { createHighlighter } from './highlighter.ts'
+import { calloutPlugin } from './plugins/callout.ts'
 import { codeBlockPlugin } from './plugins/code-block.ts'
 import { codeGroupPlugin } from './plugins/code-group.ts'
+import { detailsPlugin } from './plugins/details.ts'
+import { emojiPlugin } from './plugins/emoji.ts'
 
 export type MarkdownHooks = (md: InstanceType<typeof MarkdownIt>) => Awaitable<void>
 
@@ -79,6 +82,9 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
 
   codeBlockPlugin(md)
   codeGroupPlugin(md)
+  calloutPlugin(md)
+  detailsPlugin(md)
+  emojiPlugin(md)
 
   ;(options.frontmatter ??= {}).grayMatterOptions ??= {}
 
