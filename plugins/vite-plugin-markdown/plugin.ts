@@ -23,28 +23,39 @@ interface CacheEntry extends CompileResult {
   source: string
 }
 
+interface SharedState {
+  cache: Map<string, CacheEntry>
+  renderContext: Promise<RenderContext> | undefined
+}
+
 const MARKDOWN_RE = /\.md$/
 const MARKDOWN_CONTENTS_MODULE_ID = 'virtual:markdown-contents'
 const MODULE_ID_VIRTUAL_PREFIX = '\0'
 
+const SHARED_STATE_KEY = Symbol.for('local:vite-plugin-markdown/state')
+const globalStore = globalThis as typeof globalThis & { [SHARED_STATE_KEY]?: SharedState }
+const state = (globalStore[SHARED_STATE_KEY] ??= {
+  cache: new Map<string, CacheEntry>(),
+  renderContext: undefined,
+})
+
 export function markdown(options: Options = {}): Plugin[] {
   const resolvedOptions = resolveOptions(options)
-  const cache = new Map<string, CacheEntry>()
-
-  let renderContext: Promise<RenderContext> | undefined
 
   function getRenderContext() {
-    return (renderContext ??= createRenderContext(resolvedOptions.markdown).catch(e => {
-      renderContext = undefined
+    return (state.renderContext ??= createRenderContext(resolvedOptions.markdown).catch(e => {
+      state.renderContext = undefined
       throw e
     }))
   }
 
   async function disposeRenderContext() {
-    if (!renderContext) return
+    state.cache.clear()
 
-    const current = renderContext
-    renderContext = undefined
+    if (!state.renderContext) return
+
+    const current = state.renderContext
+    state.renderContext = undefined
 
     await current.then(
       ctx => ctx.dispose(),
@@ -55,21 +66,21 @@ export function markdown(options: Options = {}): Plugin[] {
   async function compile(id: string, reader: FileReader): Promise<CompileResult> {
     const source = await reader.read(id)
 
-    const hit = cache.get(id)
+    const hit = state.cache.get(id)
     if (hit && hit.source === source) return { output: hit.output, result: hit.result }
 
     const result = getRenderContext().then(ctx => ctx.render(source))
     const output = result.then(assembleSfc)
 
     const entry: CacheEntry = { source, output, result }
-    cache.set(id, entry)
+    state.cache.set(id, entry)
 
     /**
      * Never cache a failure, the check is to prevent changing new entry
      * over a late failure entry from pending process.
      */
     output.catch(() => {
-      if (cache.get(id) === entry) cache.delete(id)
+      if (state.cache.get(id) === entry) state.cache.delete(id)
     })
 
     return { output, result }
@@ -103,10 +114,6 @@ export function markdown(options: Options = {}): Plugin[] {
     },
     configureServer(server) {
       server.httpServer?.once('close', disposeRenderContext)
-    },
-    async closeBundle() {
-      if (this.meta.watchMode) return
-      await disposeRenderContext()
     },
     async closeWatcher() {
       await disposeRenderContext()
