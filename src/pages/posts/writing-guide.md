@@ -2,6 +2,8 @@
 title: Writing Guide
 description: Vitepress comes with built in Markdown Extension.
 draft: false
+layout: post
+date: 2026-05-09
 slug: writing-guide
 author: Triska Mahfud Khoiri
 publishedAt: 2026-05-09
