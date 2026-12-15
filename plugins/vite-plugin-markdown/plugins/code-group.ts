@@ -57,21 +57,25 @@ export function codeGroupPlugin(md: InstanceType<typeof MarkdownIt>) {
   const fence = md.renderer.rules.fence!
   md.renderer.rules.fence = (tokens, idx, ...rest) => {
     const code = fence(tokens, idx, ...rest)
-    const tabId = tokens[idx].meta?.tabId
+
+    const token = tokens[idx]
+    const tabId = token.meta?.tabId
     if (!tabId) return code
 
     const escaped = escapeVueProps(tabId) as string
-    return `<CodeGroupPanel :tabId="${escaped}">${code}</CodeGroupPanel>`
+    return `<CodeGroupPanel${md.renderer.renderAttrs(token)} :tabId="${escaped}">${code}</CodeGroupPanel>`
   }
 
   container(md, {
     name: CODE_GROUP,
     openRenderer(tokens, idx) {
-      const { tabs } = tokens[idx].meta as {
+      const token = tokens[idx]
+      const { tabs } = token.meta as {
         tabs: { title: string; language: string; id: string }[]
       }
-      const json = escapeVueProps(tabs) as string
-      return `<CodeGroup :tabs="${json}">`
+
+      const escaped = escapeVueProps(tabs) as string
+      return `<CodeGroup${md.renderer.renderAttrs(token)} :tabs="${escaped}">`
     },
     closeRenderer() {
       return '</CodeGroup>'

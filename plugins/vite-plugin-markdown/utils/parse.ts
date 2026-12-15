@@ -62,3 +62,13 @@ export function extractFenceLanguage(attrs: string): ExtractResult {
     value: [res[1]],
   }
 }
+
+export function extractFenceMetaHighlight(attrs: string): ExtractResult {
+  const res = FENCE_META_HIGHLIGHT_RE.exec(attrs)
+  if (res === null) return {}
+
+  return {
+    matches: res[0],
+    value: [res[1]],
+  }
+}
