@@ -4,6 +4,7 @@ import { Callout } from '@/components/markdown-ui/callout'
 import { CodeBlock } from '@/components/markdown-ui/code-block'
 import { CodeGroup, CodeGroupPanel } from '@/components/markdown-ui/code-group'
 import { Details } from '@/components/markdown-ui/details'
+import { TableWrapper } from '@/components/markdown-ui/table'
 import { MarkdownWrapper } from '@/components/markdown-wrapper'
 import { router } from '@/router'
 
@@ -16,6 +17,7 @@ export function createApp() {
   app.component('CodeGroupPanel', CodeGroupPanel)
   app.component('Callout', Callout)
   app.component('Details', Details)
+  app.component('TableWrapper', TableWrapper)
 
   app.use(router)
 
