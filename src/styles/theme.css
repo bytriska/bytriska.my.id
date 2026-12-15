@@ -11,6 +11,9 @@
   --color-code-block-diff-remove-foreground: oklch(59.48% 0.2352 7.85);
   --color-code-block-diff-add: oklch(67.65% 0.1688 153.77);
   --color-code-block-diff-add-foreground: oklch(72.94% 0.1936 151.23);
+  --color-code-block-highlighted-info: oklch(62.3% 0.214 259.815);
+  --color-code-block-highlighted-warning: oklch(76.9% 0.188 70.08);
+  --color-code-block-highlighted-error: oklch(63.7% 0.237 25.331);
 }
 
 @theme inline {
