@@ -11,7 +11,7 @@ import components from 'unplugin-vue-components/vite'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
 import { escapeVueProps, markdown } from './plugins/vite-plugin-markdown/index.ts'
-import virtualIndexHtml from './scripts/virtual-index-html/vite.ts'
+import { virtualIndexHtml } from './plugins/vite-plugin-virtual-index-html/index.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/
@@ -21,7 +21,6 @@ const VUE_X_SUBREQUEST_RE = /\.vue\.[jt]sx?\?vue/
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
-    tailwindcss(),
     markdown({
       applyTemplate({ html, frontmatter, headers }) {
         const json = escapeVueProps({ ...frontmatter, toc: headers })
@@ -49,8 +48,9 @@ export default defineConfig({
     }),
     icons(),
     vue({ include: [VUE_SFC_RE, MARKDOWN_RE] }),
-    virtualIndexHtml(),
     cloudflare({ viteEnvironment: { name: 'ssr' } }),
+    tailwindcss(),
+    virtualIndexHtml(),
   ],
   resolve: {
     alias: {
