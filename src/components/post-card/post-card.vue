@@ -1,18 +1,19 @@
 <script lang="ts">
-import type { Post } from '@/types'
+import type { PostEntry } from '@/lib/contents/types'
 import { useTimeAgo } from '@vueuse/core'
 import { computed } from 'vue'
 
 export interface PostCardProps {
-  post: Post
+  post: PostEntry
 }
 </script>
 
 <script setup lang="ts">
 const props = defineProps<PostCardProps>()
+
 const postHref = computed(() => props.post.path)
-const postMeta = computed(() => props.post.meta)
-const publishedAt = useTimeAgo(new Date(postMeta.value.publishedAt))
+const postFrontmatter = computed(() => props.post.frontmatter)
+const publishedAt = useTimeAgo(postFrontmatter.value.date)
 </script>
 
 <template>
@@ -23,12 +24,13 @@ const publishedAt = useTimeAgo(new Date(postMeta.value.publishedAt))
         block
         class="justify-start text-base text-foreground font-medium px-0 after:absolute after:inset-0"
       >
-        {{ postMeta.title }}
+        {{ postFrontmatter.title }}
       </Link>
     </h3>
     <div class="flex items-center text-ui-content-muted text-sm">
-      <i-lucide-user class="inline-block mr-1 -mt-px size-3.5" />{{ postMeta.author }} ·
-      {{ publishedAt }}{{ postMeta.readingTime ? ` · ${postMeta.readingTime} min read` : '' }}
+      <i-lucide-user class="inline-block mr-1 -mt-px size-3.5" />{{ postFrontmatter.author }} ·
+      {{ publishedAt
+      }}{{ postFrontmatter.readingTime ? ` · ${postFrontmatter.readingTime} min read` : '' }}
     </div>
   </div>
 </template>

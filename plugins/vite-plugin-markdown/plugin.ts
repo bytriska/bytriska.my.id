@@ -1,47 +1,61 @@
 import type { Plugin } from 'vite'
-import type { HighlighterHooks } from './highlighter.ts'
-import type { MarkdownHooks, MarkdownOptions, RenderResult } from './markdown.ts'
+import type { Layout } from '../../src/lib/contents/schema.ts'
+import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
+import type { MarkdownOptions, RenderResult } from './markdown.ts'
+import type { Options } from './options.ts'
+import path from 'node:path'
+import { globSync } from 'tinyglobby'
+import * as v from 'valibot'
+import { schemas } from '../../src/lib/contents/schema.ts'
 import { createMarkdownRenderer } from './markdown.ts'
+import { resolveOptions } from './options.ts'
 
-interface RawMarkdownOptions extends Partial<MarkdownOptions> {}
+interface FileReader {
+  read: (id: string) => Promise<string>
+}
 
-interface CacheEntry {
-  source: string
+interface CompileResult {
+  result: Promise<RenderResult>
   output: Promise<string>
 }
 
-export interface Options {
-  /**
-   * Apply layout wrapper to the rendered markdown.
-   * @default ({html}) => `<div>${html}</div>`
-   */
-  applyTemplate?: (result: RenderResult) => string
-  /**
-   * Configure markdown renderer
-   */
-  markdown?: RawMarkdownOptions
+interface CacheEntry extends CompileResult {
+  source: string
+}
+
+interface SharedState {
+  cache: Map<string, CacheEntry>
+  renderContext: Promise<RenderContext> | undefined
 }
 
 const MARKDOWN_RE = /\.md$/
+const MARKDOWN_CONTENTS_MODULE_ID = 'virtual:markdown-contents'
+const MODULE_ID_VIRTUAL_PREFIX = '\0'
 
-export function markdown(options: Options = {}): Plugin {
+const SHARED_STATE_KEY = Symbol.for('local:vite-plugin-markdown/state')
+const globalStore = globalThis as typeof globalThis & { [SHARED_STATE_KEY]?: SharedState }
+const state = (globalStore[SHARED_STATE_KEY] ??= {
+  cache: new Map<string, CacheEntry>(),
+  renderContext: undefined,
+})
+
+export function markdown(options: Options = {}): Plugin[] {
   const resolvedOptions = resolveOptions(options)
-  const cache = new Map<string, CacheEntry>()
-
-  let renderContext: Promise<RenderContext> | undefined
 
   function getRenderContext() {
-    return (renderContext ??= createRenderContext(resolvedOptions.markdown).catch(e => {
-      renderContext = undefined
+    return (state.renderContext ??= createRenderContext(resolvedOptions.markdown).catch(e => {
+      state.renderContext = undefined
       throw e
     }))
   }
 
   async function disposeRenderContext() {
-    if (!renderContext) return
+    state.cache.clear()
 
-    const current = renderContext
-    renderContext = undefined
+    if (!state.renderContext) return
+
+    const current = state.renderContext
+    state.renderContext = undefined
 
     await current.then(
       ctx => ctx.dispose(),
@@ -49,78 +63,120 @@ export function markdown(options: Options = {}): Plugin {
     )
   }
 
-  async function compile(source: string) {
-    const ctx = await getRenderContext()
-    const result = await ctx.render(source)
+  async function compile(id: string, reader: FileReader): Promise<CompileResult> {
+    const source = await reader.read(id)
 
-    const templateBlock = `<template>${resolvedOptions.applyTemplate(result)}</template>`
+    const hit = state.cache.get(id)
+    if (hit && hit.source === source) return { output: hit.output, result: hit.result }
+
+    const result = getRenderContext().then(ctx => ctx.render(source))
+    const output = result.then(assembleSfc)
+
+    const entry: CacheEntry = { source, output, result }
+    state.cache.set(id, entry)
+
+    /**
+     * Never cache a failure, the check is to prevent changing new entry
+     * over a late failure entry from pending process.
+     */
+    output.catch(() => {
+      if (state.cache.get(id) === entry) state.cache.delete(id)
+    })
+
+    return { output, result }
+  }
+
+  async function assembleSfc(payload: RenderResult) {
+    const templateBlock = `<template>${resolvedOptions.applyTemplate(payload)}</template>`
 
     return [
-      result.sfc?.script?.content,
-      result.sfc?.scriptSetup?.content,
+      payload.sfc?.script?.content,
+      payload.sfc?.scriptSetup?.content,
       templateBlock,
-      ...(result.sfc?.styles.map(b => b.content) ?? []),
-      ...(result.sfc?.customBlocks.map(b => b.content) ?? []),
+      ...(payload.sfc?.styles.map(b => b.content) ?? []),
+      ...(payload.sfc?.customBlocks.map(b => b.content) ?? []),
     ]
       .filter(Boolean)
       .join('\n')
   }
 
-  return {
+  const markdownPlugin: Plugin = {
     name: 'local:vite-plugin-markdown',
+    enforce: 'pre',
     load: {
       filter: { id: MARKDOWN_RE },
       async handler(id) {
-        this.environment.logger.info(`\n[vite-plugin-markdown] Loading file ${id}`)
-        const source = await this.fs.readFile(id, { encoding: 'utf8' })
+        const read = (id: string) => this.fs.readFile(id, { encoding: 'utf8' })
+        const process = compile(id, { read })
 
-        const hit = cache.get(id)
-        if (hit && hit.source === source) return hit.output
-
-        this.environment.logger.info(`\n[vite-plugin-markdown] Rendering ${id}`)
-        const output = compile(source)
-        const entry: CacheEntry = { source, output }
-        cache.set(id, entry)
-
-        /**
-         * Never cache a failure, the check is to prevent changing new entry
-         * over a late failure entry from pending process.
-         */
-        output.catch(() => {
-          if (cache.get(id) === entry) cache.delete(id)
-        })
-
-        return output
+        return process.then(res => res.output)
       },
     },
     configureServer(server) {
       server.httpServer?.once('close', disposeRenderContext)
     },
-    async closeBundle() {
-      if (this.meta.watchMode) return
-      await disposeRenderContext()
-    },
     async closeWatcher() {
       await disposeRenderContext()
     },
   }
-}
 
-interface ResolvedOptions extends Options {
-  applyTemplate: (result: RenderResult) => string
-  markdown: MarkdownOptions
-}
+  function toEntry(file: string, result: RenderResult): MarkdownEntry {
+    const raw = result.frontmatter ?? {}
+    const layout = raw.layout as Layout
 
-function resolveOptions(options: Options): ResolvedOptions {
-  const defaults: ResolvedOptions = {
-    applyTemplate: ({ html }) => `<div>${html}</div>`,
-    markdown: {
-      theme: { light: 'github-light', dark: 'github-dark' },
-      languages: [],
+    const schema = schemas[layout]
+    if (!schema) {
+      throw new Error(`[markdown] ${file}: unknown layout "${String(layout)}"`)
+    }
+
+    const parsed = v.safeParse(schema, raw)
+    if (!parsed.success) {
+      throw new Error(`[markdown] ${file}: ${v.summarize(parsed.issues)}`)
+    }
+
+    return {
+      path: `/${path.relative(resolvedOptions.contentsFolder, file).replace(MARKDOWN_RE, '')}`,
+      layout,
+      frontmatter: parsed.output,
+      headers: result.headers,
+    } as MarkdownEntry
+  }
+
+  const markdownContentsPlugin: Plugin = {
+    name: 'local:vite-plugin-markdown:contents',
+    resolveId: {
+      filter: { id: new RegExp(`^${MARKDOWN_CONTENTS_MODULE_ID}$`) },
+      handler(id) {
+        return MODULE_ID_VIRTUAL_PREFIX + id
+      },
+    },
+    load: {
+      filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX}${MARKDOWN_CONTENTS_MODULE_ID}$`) },
+      async handler() {
+        const read = (id: string) => this.fs.readFile(id, { encoding: 'utf8' })
+        const files = globSync('**/*.md', { cwd: resolvedOptions.contentsFolder, absolute: true })
+
+        const entries = await Promise.all(
+          files.map(async f => {
+            this.addWatchFile(f)
+            return compile(f, { read }).then(async res => toEntry(f, await res.result))
+          })
+        )
+
+        return `export const entries = ${JSON.stringify(entries)}; export default entries;`
+      },
+    },
+    hotUpdate(ctx) {
+      if (!MARKDOWN_RE.test(ctx.file)) return
+
+      const mod = this.environment.moduleGraph.getModuleById(
+        MODULE_ID_VIRTUAL_PREFIX + MARKDOWN_CONTENTS_MODULE_ID
+      )
+      if (mod) return [...ctx.modules, mod]
     },
   }
 
-  return mergeOptions(defaults, options)
+  return [markdownPlugin, markdownContentsPlugin]
 }
 
 interface RenderContext {
@@ -156,76 +212,4 @@ async function createRenderContext(options: MarkdownOptions): Promise<RenderCont
       })())
     },
   }
-}
-
-function mergeOptions<A extends object, B extends object>(
-  defaults: A,
-  overrides: B,
-  isRoot: boolean = true
-): A & B {
-  const merged: Record<string, any> = { ...defaults }
-
-  for (const key in overrides) {
-    const value = overrides[key]
-    if (value == null) continue
-
-    const existing = merged[key]
-    if (Array.isArray(existing) && Array.isArray(value)) {
-      merged[key] = [...existing, ...value] as any
-      continue
-    }
-
-    if (isObject(existing) && isObject(value)) {
-      if (isRoot && key === 'markdown') {
-        merged[key] = mergeMarkdownOptions(existing, value)
-      } else {
-        merged[key] = mergeOptions(existing, value, false)
-      }
-      continue
-    }
-
-    merged[key] = value as any
-  }
-
-  return merged as A & B
-}
-
-function mergeMarkdownOptions(a: RawMarkdownOptions, b: RawMarkdownOptions) {
-  const merged = mergeOptions(a, b, false)
-  merged.preConfig = mergeMarkdownHooks(a.preConfig, b.preConfig)
-  merged.config = mergeMarkdownHooks(a.config, b.config)
-  merged.shikiConfig = mergeHighlighterHooks(a.shikiConfig, b.shikiConfig)
-  return merged
-}
-
-function mergeMarkdownHooks(
-  a: MarkdownHooks | undefined,
-  b: MarkdownHooks | undefined
-): MarkdownHooks | undefined {
-  if (!a || !b) {
-    return a ?? b
-  }
-
-  return async function (md) {
-    await a(md)
-    await b(md)
-  }
-}
-
-function mergeHighlighterHooks(
-  a: HighlighterHooks | undefined,
-  b: HighlighterHooks | undefined
-): HighlighterHooks | undefined {
-  if (!a || !b) {
-    return a ?? b
-  }
-
-  return async function (hl) {
-    await a(hl)
-    await b(hl)
-  }
-}
-
-function isObject(value: unknown): value is Record<string, any> {
-  return Object.prototype.toString.call(value) === '[object Object]'
 }

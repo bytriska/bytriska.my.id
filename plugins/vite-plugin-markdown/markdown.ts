@@ -12,11 +12,13 @@ import { sfcPlugin } from '@mdit-vue/plugin-sfc'
 import MarkdownIt from 'markdown-it'
 import { createHighlighter } from './highlighter.ts'
 import { anchorPlugin } from './plugins/anchor.ts'
+import { attrsPlugin } from './plugins/attrs.ts'
 import { calloutPlugin } from './plugins/callout.ts'
 import { codeBlockPlugin } from './plugins/code-block.ts'
 import { codeGroupPlugin } from './plugins/code-group.ts'
 import { detailsPlugin } from './plugins/details.ts'
 import { emojiPlugin } from './plugins/emoji.ts'
+import { tablePlugin } from './plugins/table.ts'
 
 export type MarkdownHooks = (md: InstanceType<typeof MarkdownIt>) => Awaitable<void>
 
@@ -82,11 +84,13 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
   }
 
   anchorPlugin(md)
+  attrsPlugin(md)
   codeBlockPlugin(md)
   codeGroupPlugin(md)
   calloutPlugin(md)
   detailsPlugin(md)
   emojiPlugin(md)
+  tablePlugin(md)
 
   ;(options.frontmatter ??= {}).grayMatterOptions ??= {}
 
