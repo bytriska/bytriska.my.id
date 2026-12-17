@@ -1,6 +1,5 @@
 import { ImageResponse } from 'takumi-js/response'
-import { defaultOgTemplate, getImageResponseOptions } from '@/lib/og'
-import { truncate } from '@/lib/utils'
+import { defaultOgTemplate, getImageResponseOptions, truncate } from '@/lib/og'
 
 const MAX_TITLE_LENGTH = 60
 const MAX_DESCRIPTION_LENGTH = 120
