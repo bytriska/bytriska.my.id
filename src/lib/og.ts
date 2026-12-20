@@ -1,14 +1,14 @@
 import type { ImageResponseOptions } from 'takumi-js/response'
-import type { FontLoader } from 'takumi-js/wasm'
 import type { BaseMeta, OgSize, OgSizeKey } from '@/types'
-import {
-  OG_IMAGE_FORMAT,
-  OG_IMAGE_SIZES,
-  OG_IMAGE_URL_PATHNAME,
-  SITE_NAME,
-  SITE_URL,
-} from '@/constants'
 import appcss from '@/styles/app.css?inline'
+
+export const OG_IMAGE_URL_PATHNAME = '/og/image.webp'
+export const OG_IMAGE_FORMAT = 'webp'
+export const OG_IMAGE_SIZES: Record<OgSizeKey, OgSize> = {
+  default: { width: 1200, height: 630 },
+  twitter: { width: 1200, height: 675 },
+  square: { width: 1200, height: 1200 },
+} as const
 
 class SafeHtml {
   readonly __safeHtml = true as const
@@ -87,28 +87,14 @@ function getDimension(params: URLSearchParams) {
   return { width, height }
 }
 
-export async function getImageResponseOptions({
-  assets,
-  requestUrl,
-}: {
-  assets: Fetcher
-  requestUrl: URL
-}): Promise<ImageResponseOptions> {
+export async function getImageResponseOptions(requestUrl: URL): Promise<ImageResponseOptions> {
   const { width, height } = getDimension(requestUrl.searchParams)
-  const geistFont: Promise<FontLoader> = assets
-    .fetch(new URL('/fonts/Geist-Variable.woff2', requestUrl.origin))
-    .then(async res => ({
-      name: 'Geist',
-      range: [[100, 900]],
-      data: await res.arrayBuffer(),
-    }))
 
   return {
     width,
     height,
     css: appcss,
     format: OG_IMAGE_FORMAT,
-    fonts: await Promise.all([geistFont]),
   }
 }
 
@@ -125,7 +111,7 @@ export function defaultOgTemplate(props: OgTemplateProps): string {
     <p class="text-4xl text-ellipsis line-clamp-2 text-pretty m-0">${props.description ?? ''}</p>
   </div>
   <div class="flex flex-row gap-2>
-    <p class="text-3xl font-semibold m-0">${SITE_NAME}</p>
+    <p class="text-3xl font-semibold m-0">Bytriska</p>
   </div>
 </div>
 `
@@ -134,15 +120,13 @@ export function defaultOgTemplate(props: OgTemplateProps): string {
 }
 
 export interface GetOgUrlOptions {
+  origin: string
   size?: OgSizeKey
 }
 
-export function getOgUrl(
-  meta: Pick<BaseMeta, 'title' | 'description'>,
-  options: GetOgUrlOptions = {}
-) {
+export function getOgUrl(meta: Pick<BaseMeta, 'title' | 'description'>, options: GetOgUrlOptions) {
   const params = new URLSearchParams({ title: meta.title, description: meta.description })
   if (options.size) params.append('size', options.size)
 
-  return `${SITE_URL}${OG_IMAGE_URL_PATHNAME}?${params.toString()}`
+  return `${options.origin}${OG_IMAGE_URL_PATHNAME}?${params.toString()}`
 }

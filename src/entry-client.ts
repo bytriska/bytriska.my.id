@@ -1,12 +1,12 @@
 import { createHead } from '@unhead/vue/client'
-import { createApp } from '@/main'
-import '@/styles/font.css'
-import '@/styles/app.css'
+import { createApp } from '@/app'
+import { createRouter } from '@/router'
 
-const { app, router } = createApp()
 const head = createHead()
-
+const router = createRouter()
+const app = createApp()
 app.use(head)
+app.use(router)
 
 router.isReady().then(() => {
   app.mount('#app')
