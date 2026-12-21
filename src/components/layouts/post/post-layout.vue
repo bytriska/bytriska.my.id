@@ -10,8 +10,6 @@ import { TocTree } from '@/components/toc-tree'
 import { Button } from '@/components/ui/button'
 import { CollapsibleContent, CollapsibleRoot } from '@/components/ui/collapsible'
 import { Link } from '@/components/ui/link'
-import { useCodeGroupNav } from '@/composables/code-group-nav'
-import { useCopyCode } from '@/composables/copy-code'
 import { useSeo } from '@/composables/seo'
 import { mainNavigationList } from '../shared'
 
@@ -31,8 +29,6 @@ type DrawerId = 'nav' | 'toc'
 const props = defineProps<PostLayoutProps>()
 defineSlots<PostLayoutSlots>()
 
-useCopyCode()
-useCodeGroupNav()
 useSeo(props.meta)
 
 const headerDrawer = useTemplateRef('header-drawer')

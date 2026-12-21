@@ -23,7 +23,7 @@ const route = useRoute()
 </script>
 
 <template>
-  <PostLayout v-if="isPost(route)" :meta="$props.frontmatter">
+  <PostLayout v-if="isPost(route)" :meta="$props.frontmatter as PostFrontmatter">
     <ArticleTemplate :title="$props.frontmatter.title" :tagline="$props.frontmatter.description">
       <section class="prose">
         <slot />
@@ -37,4 +37,7 @@ const route = useRoute()
       </section>
     </ArticleTemplate>
   </HomeLayout>
+  <main v-else class="prose">
+    <slot />
+  </main>
 </template>

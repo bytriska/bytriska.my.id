@@ -1,21 +1,81 @@
 import type { ImageResponseOptions } from 'takumi-js/response'
-import type { FontLoader } from 'takumi-js/wasm'
 import type { BaseMeta, OgSize, OgSizeKey } from '@/types'
-import {
-  OG_IMAGE_FORMAT,
-  OG_IMAGE_SIZES,
-  OG_IMAGE_URL_PATHNAME,
-  SITE_NAME,
-  SITE_URL,
-} from '@/constants'
-import { html, parseIntOr } from '@/lib/utils'
 import appcss from '@/styles/app.css?inline'
+
+export const OG_IMAGE_URL_PATHNAME = '/og/image.webp'
+export const OG_IMAGE_FORMAT = 'webp'
+export const OG_IMAGE_SIZES: Record<OgSizeKey, OgSize> = {
+  default: { width: 1200, height: 630 },
+  twitter: { width: 1200, height: 675 },
+  square: { width: 1200, height: 1200 },
+} as const
+
+class SafeHtml {
+  readonly __safeHtml = true as const
+  private readonly __value: string
+
+  constructor(value: string) {
+    this.__value = value
+  }
+
+  render() {
+    return this.__value
+  }
+}
+
+function isSafeHtml(value: unknown): value is SafeHtml {
+  return value instanceof SafeHtml
+}
+
+const HTML_ESCAPE_RE = /[&<>"']/g
+function escapeHtml(value: unknown): string {
+  if (value == null || value === false) return ''
+  if (isSafeHtml(value)) return value.render()
+
+  const str = String(value)
+  return str.replace(HTML_ESCAPE_RE, char => {
+    switch (char) {
+      case '&':
+        return '&amp;'
+      case '<':
+        return '&lt;'
+      case '>':
+        return '&gt;'
+      case "'":
+        return '&#39;'
+      case '"':
+        return '&quot;'
+      default:
+        return char
+    }
+  })
+}
+
+type Interpolated = string | number | boolean | null | undefined | SafeHtml | Interpolated[]
+function renderValue(value: Interpolated): string {
+  if (Array.isArray(value)) return value.map(renderValue).join('')
+  return escapeHtml(value)
+}
+
+function html(strings: TemplateStringsArray, ...values: Interpolated[]): SafeHtml {
+  const rendered = strings.reduce((result, str, i) => result + renderValue(values[i - 1]) + str)
+  return new SafeHtml(rendered)
+}
+
+function parseIntOr(value: string | null, fallback: number) {
+  const n = value ? Number.parseInt(value, 10) : Number.NaN
+  return Number.isFinite(n) ? n : fallback
+}
 
 const MIN_DIMENSION = 200
 const MAX_DIMENSION = 2400
 
 function clamp(n: number) {
   return Math.min(MAX_DIMENSION, Math.max(MIN_DIMENSION, n))
+}
+
+export function truncate(value: string, max: number) {
+  return value.length > max ? `${value.slice(0, max - 1)}...` : value
 }
 
 function getDimension(params: URLSearchParams) {
@@ -27,28 +87,14 @@ function getDimension(params: URLSearchParams) {
   return { width, height }
 }
 
-export async function getImageResponseOptions({
-  assets,
-  requestUrl,
-}: {
-  assets: Fetcher
-  requestUrl: URL
-}): Promise<ImageResponseOptions> {
+export async function getImageResponseOptions(requestUrl: URL): Promise<ImageResponseOptions> {
   const { width, height } = getDimension(requestUrl.searchParams)
-  const geistFont: Promise<FontLoader> = assets
-    .fetch(new URL('/fonts/Geist-Variable.woff2', requestUrl.origin))
-    .then(async res => ({
-      name: 'Geist',
-      range: [[100, 900]],
-      data: await res.arrayBuffer(),
-    }))
 
   return {
     width,
     height,
     css: appcss,
     format: OG_IMAGE_FORMAT,
-    fonts: await Promise.all([geistFont]),
   }
 }
 
@@ -65,7 +111,7 @@ export function defaultOgTemplate(props: OgTemplateProps): string {
     <p class="text-4xl text-ellipsis line-clamp-2 text-pretty m-0">${props.description ?? ''}</p>
   </div>
   <div class="flex flex-row gap-2>
-    <p class="text-3xl font-semibold m-0">${SITE_NAME}</p>
+    <p class="text-3xl font-semibold m-0">Bytriska</p>
   </div>
 </div>
 `
@@ -74,15 +120,13 @@ export function defaultOgTemplate(props: OgTemplateProps): string {
 }
 
 export interface GetOgUrlOptions {
+  origin: string
   size?: OgSizeKey
 }
 
-export function getOgUrl(
-  meta: Pick<BaseMeta, 'title' | 'description'>,
-  options: GetOgUrlOptions = {}
-) {
+export function getOgUrl(meta: Pick<BaseMeta, 'title' | 'description'>, options: GetOgUrlOptions) {
   const params = new URLSearchParams({ title: meta.title, description: meta.description })
   if (options.size) params.append('size', options.size)
 
-  return `${SITE_URL}${OG_IMAGE_URL_PATHNAME}?${params.toString()}`
+  return `${options.origin}${OG_IMAGE_URL_PATHNAME}?${params.toString()}`
 }

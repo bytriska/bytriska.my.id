@@ -1,16 +1,17 @@
 import { LinkIcon } from '@lucide/vue'
-import { createApp as createClientApp, createSSRApp } from 'vue'
-import App from '@/app.vue'
+import { createSSRApp } from 'vue'
+import { RootLayout } from '@/components/layouts/root'
 import { Callout } from '@/components/markdown-ui/callout'
 import { CodeBlock } from '@/components/markdown-ui/code-block'
 import { CodeGroup, CodeGroupPanel } from '@/components/markdown-ui/code-group'
 import { Details } from '@/components/markdown-ui/details'
 import { TableWrapper } from '@/components/markdown-ui/table'
 import { MarkdownWrapper } from '@/components/markdown-wrapper'
-import { router } from '@/router'
+import '@/styles/font.css'
+import '@/styles/app.css'
 
 export function createApp() {
-  const app = import.meta.env.SSR ? createSSRApp(App) : createClientApp(App)
+  const app = createSSRApp(RootLayout)
 
   app.component('MarkdownWrapper', MarkdownWrapper)
   app.component('CodeBlock', CodeBlock)
@@ -21,7 +22,5 @@ export function createApp() {
   app.component('PermalinkIcon', LinkIcon)
   app.component('TableWrapper', TableWrapper)
 
-  app.use(router)
-
-  return { app, router }
+  return app
 }

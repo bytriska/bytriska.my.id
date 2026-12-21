@@ -1,7 +1,9 @@
 <script lang="ts">
 import type { PostEntry } from '@/lib/contents/types'
+import { UserIcon } from '@lucide/vue'
 import { useTimeAgo } from '@vueuse/core'
 import { computed } from 'vue'
+import { Link } from '@/components/ui/link'
 
 export interface PostCardProps {
   post: PostEntry
@@ -28,8 +30,10 @@ const publishedAt = useTimeAgo(postFrontmatter.value.date)
       </Link>
     </h3>
     <div class="flex items-center text-ui-content-muted text-sm">
-      <i-lucide-user class="inline-block mr-1 -mt-px size-3.5" />{{ postFrontmatter.author }} ·
-      {{ publishedAt
+      <UserIcon aria-hidden="true" class="inline-block mr-1 -mt-px size-3.5" />{{
+        postFrontmatter.author
+      }}
+      · {{ publishedAt
       }}{{ postFrontmatter.readingTime ? ` · ${postFrontmatter.readingTime} min read` : '' }}
     </div>
   </div>

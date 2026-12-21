@@ -1,11 +1,10 @@
 import { ImageResponse } from 'takumi-js/response'
-import { defaultOgTemplate, getImageResponseOptions } from '@/lib/og'
-import { truncate } from '@/lib/utils'
+import { defaultOgTemplate, getImageResponseOptions, truncate } from '@/lib/og'
 
 const MAX_TITLE_LENGTH = 60
 const MAX_DESCRIPTION_LENGTH = 120
 
-export default async function handle(req: Request, env: Env) {
+export default async function handle(req: Request) {
   const url = new URL(req.url)
   const params = url.searchParams
 
@@ -16,7 +15,7 @@ export default async function handle(req: Request, env: Env) {
 
   const res = new ImageResponse(
     defaultOgTemplate({ title, description }),
-    await getImageResponseOptions({ assets: env.ASSETS, requestUrl: url })
+    await getImageResponseOptions(url)
   )
 
   res.headers.set('cache-control', 'public, max-age=31536000, immutable')
