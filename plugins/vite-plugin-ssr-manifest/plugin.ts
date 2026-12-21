@@ -1,4 +1,5 @@
 import type { Plugin, ResolvedConfig } from 'vite'
+import fs from 'node:fs'
 import path from 'node:path'
 
 const SSR_MANIFEST_MODULE_ID = 'virtual:ssr-manifest'
@@ -11,11 +12,17 @@ export interface SsrManifestOptions {
 export function ssrManifest(options: SsrManifestOptions = {}): Plugin {
   let config: ResolvedConfig
 
+  function resolveClientOutDir() {
+    const client = path.resolve(config.root, config.environments.client!.build.outDir)
+    const ssr = path.resolve(config.root, config.environments.ssr!.build.outDir)
+    return client === ssr ? path.join(config.root, 'dist', 'client') : client
+  }
+
   function resolveManifestFile() {
     if (options.filepath) return options.filepath
 
     if (config.command === 'build')
-      return path.join(config.root, 'dist', 'client', '.vite', 'manifest.json')
+      return path.join(resolveClientOutDir(), '.vite', 'manifest.json')
   }
 
   return {
@@ -35,12 +42,17 @@ export function ssrManifest(options: SsrManifestOptions = {}): Plugin {
         const filepath = resolveManifestFile()
         if (!filepath) return 'export default {}'
 
-        if (!(await this.fs.stat(filepath)).isFile())
-          throw new Error('cannot find manifest file') /** @todo fix error message */
+        if (!(await fs.promises.stat(filepath).catch(() => null))?.isFile())
+          throw new Error(`Cannot find manifest file at ${filepath}`)
 
-        const manifest = await this.fs.readFile(filepath, { encoding: 'utf8' })
+        const manifest = await fs.promises.readFile(filepath, { encoding: 'utf8' })
         return `export default ${JSON.stringify(manifest)}`
       },
+    },
+    async writeBundle() {
+      const filepath = resolveManifestFile()
+      if (this.environment.name === 'ssr' && !options.filepath && filepath)
+        await fs.promises.rm(path.dirname(filepath), { recursive: true, force: true })
     },
   }
 }

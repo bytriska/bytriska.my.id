@@ -3,6 +3,7 @@ import type { Layout } from '../../src/lib/contents/schema.ts'
 import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
 import type { Options } from './options.ts'
+import fs from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'tinyglobby'
 import * as v from 'valibot'
@@ -106,7 +107,7 @@ export function markdown(options: Options = {}): Plugin[] {
     load: {
       filter: { id: MARKDOWN_RE },
       async handler(id) {
-        const read = (id: string) => this.fs.readFile(id, { encoding: 'utf8' })
+        const read = (id: string) => fs.promises.readFile(id, { encoding: 'utf8' })
         const process = compile(id, { read })
 
         return process.then(res => res.output)
@@ -153,7 +154,7 @@ export function markdown(options: Options = {}): Plugin[] {
     load: {
       filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX}${MARKDOWN_CONTENTS_MODULE_ID}$`) },
       async handler() {
-        const read = (id: string) => this.fs.readFile(id, { encoding: 'utf8' })
+        const read = (id: string) => fs.promises.readFile(id, { encoding: 'utf8' })
         const files = globSync('**/*.md', { cwd: resolvedOptions.contentsFolder, absolute: true })
 
         const entries = await Promise.all(
