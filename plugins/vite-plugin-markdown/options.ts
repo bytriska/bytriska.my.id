@@ -32,6 +32,7 @@ export interface Options {
 export interface ResolvedOptions extends Options {
   applyTemplate: (result: RenderResult) => string
   contentsFolder: string
+  collections: Record<string, CollectionOptions>
   markdown: MarkdownOptions
 }
 
@@ -39,6 +40,7 @@ export function resolveOptions(options: Options): ResolvedOptions {
   const defaults: ResolvedOptions = {
     applyTemplate: ({ html }) => `<div>${html}</div>`,
     contentsFolder: 'src/pages',
+    collections: {},
     markdown: {
       theme: { light: 'github-light', dark: 'github-dark' },
       languages: [],
