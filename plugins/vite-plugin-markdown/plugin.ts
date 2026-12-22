@@ -11,10 +11,6 @@ import { schemas } from '../../src/lib/contents/schema.ts'
 import { createMarkdownRenderer } from './markdown.ts'
 import { resolveOptions } from './options.ts'
 
-interface FileReader {
-  read: (id: string) => Promise<string>
-}
-
 interface CompileResult {
   result: Promise<RenderResult>
   output: Promise<string>
@@ -24,64 +20,54 @@ interface CacheEntry extends CompileResult {
   source: string
 }
 
-interface SharedState {
-  cache: Map<string, CacheEntry>
-  renderContext: Promise<RenderContext> | undefined
-}
-
 const MARKDOWN_RE = /\.md$/
 const MARKDOWN_CONTENTS_MODULE_ID = 'virtual:markdown-contents'
 const MODULE_ID_VIRTUAL_PREFIX = '\0'
 
-const SHARED_STATE_KEY = Symbol.for('local:vite-plugin-markdown/state')
-const globalStore = globalThis as typeof globalThis & { [SHARED_STATE_KEY]?: SharedState }
-const state = (globalStore[SHARED_STATE_KEY] ??= {
-  cache: new Map<string, CacheEntry>(),
-  renderContext: undefined,
-})
-
 export function markdown(options: Options = {}): Plugin[] {
   const resolvedOptions = resolveOptions(options)
+  let ctx: Promise<RenderContext> | undefined
 
   function getRenderContext() {
-    return (state.renderContext ??= createRenderContext(resolvedOptions.markdown).catch(e => {
-      state.renderContext = undefined
+    return (ctx ??= createRenderContext(resolvedOptions.markdown).catch(e => {
+      ctx = undefined
       throw e
     }))
   }
 
   async function disposeRenderContext() {
-    state.cache.clear()
+    if (!ctx) return
 
-    if (!state.renderContext) return
-
-    const current = state.renderContext
-    state.renderContext = undefined
+    const current = ctx
+    ctx = undefined
 
     await current.then(
-      ctx => ctx.dispose(),
+      ctx => {
+        ctx.cache.clear()
+        ctx.dispose()
+      },
       () => {}
     )
   }
 
-  async function compile(id: string, reader: FileReader): Promise<CompileResult> {
-    const source = await reader.read(id)
+  async function compile(source: string, id: string): Promise<CompileResult> {
+    const ctx = await getRenderContext()
 
-    const hit = state.cache.get(id)
+    const hit = ctx.cache.get(id)
     if (hit && hit.source === source) return { output: hit.output, result: hit.result }
 
-    const result = getRenderContext().then(ctx => ctx.render(source))
+    const result = ctx.render(source)
     const output = result.then(assembleSfc)
 
     const entry: CacheEntry = { source, output, result }
-    state.cache.set(id, entry)
+    ctx.cache.set(id, entry)
 
     /**
      * Never cache a failure, the check is to prevent changing new entry
      * over a late failure entry from pending process.
      */
     output.catch(() => {
-      if (state.cache.get(id) === entry) state.cache.delete(id)
+      if (ctx.cache.get(id) === entry) ctx.cache.delete(id)
     })
 
     return { output, result }
@@ -104,13 +90,11 @@ export function markdown(options: Options = {}): Plugin[] {
   const markdownPlugin: Plugin = {
     name: 'local:vite-plugin-markdown',
     enforce: 'pre',
-    load: {
+    sharedDuringBuild: true,
+    transform: {
       filter: { id: MARKDOWN_RE },
-      async handler(id) {
-        const read = (id: string) => fs.promises.readFile(id, { encoding: 'utf8' })
-        const process = compile(id, { read })
-
-        return process.then(res => res.output)
+      async handler(code, id) {
+        return compile(code, id).then(res => res.output)
       },
     },
     configureServer(server) {
@@ -145,6 +129,7 @@ export function markdown(options: Options = {}): Plugin[] {
 
   const markdownContentsPlugin: Plugin = {
     name: 'local:vite-plugin-markdown:contents',
+    sharedDuringBuild: true,
     resolveId: {
       filter: { id: new RegExp(`^${MARKDOWN_CONTENTS_MODULE_ID}$`) },
       handler(id) {
@@ -154,13 +139,13 @@ export function markdown(options: Options = {}): Plugin[] {
     load: {
       filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX}${MARKDOWN_CONTENTS_MODULE_ID}$`) },
       async handler() {
-        const read = (id: string) => fs.promises.readFile(id, { encoding: 'utf8' })
         const files = globSync('**/*.md', { cwd: resolvedOptions.contentsFolder, absolute: true })
 
         const entries = await Promise.all(
           files.map(async f => {
             this.addWatchFile(f)
-            return compile(f, { read }).then(async res => toEntry(f, await res.result))
+            const source = fs.readFileSync(f, { encoding: 'utf-8' })
+            return compile(source, f).then(async res => toEntry(f, await res.result))
           })
         )
 
@@ -181,6 +166,7 @@ export function markdown(options: Options = {}): Plugin[] {
 }
 
 interface RenderContext {
+  cache: Map<string, CacheEntry>
   render: (source: string) => Promise<RenderResult>
   dispose: () => Promise<void>
 }
@@ -192,6 +178,7 @@ async function createRenderContext(options: MarkdownOptions): Promise<RenderCont
   let disposing: Promise<void> | undefined
 
   return {
+    cache: ((globalThis as any).__VITE_PLUGIN_MARKDOWN_RENDER_CACHE ??= new Map()),
     render(source) {
       if (disposing) {
         return Promise.reject(new Error('[vite-plugin-markdown] RenderContext is disposed'))
