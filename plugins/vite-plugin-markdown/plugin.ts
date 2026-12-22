@@ -177,7 +177,7 @@ export function markdown(options: Options = {}): Plugin[] {
   const collectionsPlugin: Plugin = {
     name: 'local:vite-plugin-markdown:collections',
     configResolved(config) {
-      for (const [key, opts] of Object.entries(options.collections ?? {})) {
+      for (const [key, opts] of Object.entries(resolvedOptions.collections)) {
         collections.set(key, createCollection(opts, config.root))
       }
     },
