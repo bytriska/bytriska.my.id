@@ -1,3 +1,4 @@
+import type { CollectionOptions } from './collection.ts'
 import type { HighlighterHooks } from './highlighter.ts'
 import type { MarkdownHooks, MarkdownOptions, RenderResult } from './markdown.ts'
 import path from 'node:path'
@@ -16,6 +17,11 @@ export interface Options {
    * @default 'src/pages'
    */
   contentsFolder?: string
+
+  /**
+   * Generate markdown virtual collection
+   */
+  collections?: Record<string, CollectionOptions>
 
   /**
    * Configure markdown renderer

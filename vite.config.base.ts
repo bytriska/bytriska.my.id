@@ -17,6 +17,9 @@ export default defineConfig({
         const json = escapeVueProps({ ...frontmatter, toc: headers })
         return `<MarkdownWrapper :frontmatter="${json}">${html}</MarkdownWrapper>`
       },
+      collections: {
+        posts: 'src/pages/posts',
+      },
     }),
     vueRouter({
       routesFolder: 'src/pages',
