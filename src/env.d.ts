@@ -5,6 +5,13 @@ declare module 'virtual:markdown-contents' {
   export default entries
 }
 
+declare module 'virtual:markdown-collection/*' {
+  import type { MarkdownEntry } from '@/lib/contents/types'
+
+  export const entries: MarkdownEntry[]
+  export default entries
+}
+
 declare module 'virtual:ssr-index-html' {
   const html: string
   export default html

@@ -1,6 +1,7 @@
 import type { Plugin } from 'vite'
 import type { Layout } from '../../src/lib/contents/schema.ts'
 import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
+import type { Collection } from './collection.ts'
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
 import type { Options } from './options.ts'
 import fs from 'node:fs'
@@ -8,6 +9,7 @@ import path from 'node:path'
 import { globSync } from 'tinyglobby'
 import * as v from 'valibot'
 import { schemas } from '../../src/lib/contents/schema.ts'
+import { createCollection } from './collection.ts'
 import { createMarkdownRenderer } from './markdown.ts'
 import { resolveOptions } from './options.ts'
 
@@ -21,12 +23,15 @@ interface CacheEntry extends CompileResult {
 }
 
 const MARKDOWN_RE = /\.md$/
-const MARKDOWN_CONTENTS_MODULE_ID = 'virtual:markdown-contents'
 const MODULE_ID_VIRTUAL_PREFIX = '\0'
+const MARKDOWN_CONTENTS_MODULE_ID = 'virtual:markdown-contents'
+const MARKDOWN_COLLECTION_MODULE_ID = 'virtual:markdown-collection/'
 
 export function markdown(options: Options = {}): Plugin[] {
   const resolvedOptions = resolveOptions(options)
+
   let ctx: Promise<RenderContext> | undefined
+  const collections = new Map<string, Collection>()
 
   function getRenderContext() {
     return (ctx ??= createRenderContext(resolvedOptions.markdown).catch(e => {
@@ -41,13 +46,16 @@ export function markdown(options: Options = {}): Plugin[] {
     const current = ctx
     ctx = undefined
 
-    await current.then(
-      ctx => {
-        ctx.cache.clear()
-        ctx.dispose()
-      },
-      () => {}
-    )
+    const context = await current.catch(() => undefined)
+    if (!context) return
+
+    context.cache.clear()
+
+    try {
+      await context.dispose()
+    } catch (error) {
+      console.error('[vite-plugin-markdown] dispose failed', error)
+    }
   }
 
   async function compile(source: string, id: string): Promise<CompileResult> {
@@ -87,22 +95,15 @@ export function markdown(options: Options = {}): Plugin[] {
       .join('\n')
   }
 
-  const markdownPlugin: Plugin = {
-    name: 'local:vite-plugin-markdown',
-    enforce: 'pre',
-    sharedDuringBuild: true,
-    transform: {
-      filter: { id: MARKDOWN_RE },
-      async handler(code, id) {
-        return compile(code, id).then(res => res.output)
-      },
-    },
-    configureServer(server) {
-      server.httpServer?.once('close', disposeRenderContext)
-    },
-    async closeWatcher() {
-      await disposeRenderContext()
-    },
+  function loadEntries(files: string[], watch: (file: string) => void) {
+    return Promise.all(
+      files.map(async file => {
+        watch(file)
+        const code = await fs.promises.readFile(file, 'utf-8')
+        const { result } = await compile(code, file)
+        return toEntry(file, await result)
+      })
+    )
   }
 
   function toEntry(file: string, result: RenderResult): MarkdownEntry {
@@ -127,6 +128,24 @@ export function markdown(options: Options = {}): Plugin[] {
     } as MarkdownEntry
   }
 
+  const markdownPlugin: Plugin = {
+    name: 'local:vite-plugin-markdown',
+    enforce: 'pre',
+    sharedDuringBuild: true,
+    transform: {
+      filter: { id: MARKDOWN_RE },
+      async handler(code, id) {
+        return compile(code, id).then(res => res.output)
+      },
+    },
+    configureServer(server) {
+      server.httpServer?.once('close', disposeRenderContext)
+    },
+    async closeWatcher() {
+      await disposeRenderContext()
+    },
+  }
+
   const markdownContentsPlugin: Plugin = {
     name: 'local:vite-plugin-markdown:contents',
     sharedDuringBuild: true,
@@ -140,14 +159,7 @@ export function markdown(options: Options = {}): Plugin[] {
       filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX}${MARKDOWN_CONTENTS_MODULE_ID}$`) },
       async handler() {
         const files = globSync('**/*.md', { cwd: resolvedOptions.contentsFolder, absolute: true })
-
-        const entries = await Promise.all(
-          files.map(async f => {
-            this.addWatchFile(f)
-            const source = fs.readFileSync(f, { encoding: 'utf-8' })
-            return compile(source, f).then(async res => toEntry(f, await res.result))
-          })
-        )
+        const entries = await loadEntries(files, f => this.addWatchFile(f))
 
         return `export const entries = ${JSON.stringify(entries)}; export default entries;`
       },
@@ -162,7 +174,48 @@ export function markdown(options: Options = {}): Plugin[] {
     },
   }
 
-  return [markdownPlugin, markdownContentsPlugin]
+  const collectionsPlugin: Plugin = {
+    name: 'local:vite-plugin-markdown:collections',
+    configResolved(config) {
+      for (const [key, opts] of Object.entries(options.collections ?? {})) {
+        collections.set(key, createCollection(opts, config.root))
+      }
+    },
+    configureServer(server) {
+      for (const { dir } of collections.values()) server.watcher.add(dir)
+    },
+    resolveId: {
+      filter: { id: new RegExp(`^${MARKDOWN_COLLECTION_MODULE_ID}`) },
+      handler(id) {
+        return MODULE_ID_VIRTUAL_PREFIX + id
+      },
+    },
+    load: {
+      filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX + MARKDOWN_COLLECTION_MODULE_ID}`) },
+      async handler(id) {
+        const key = id.slice(1 + MARKDOWN_COLLECTION_MODULE_ID.length)
+        const collection = collections.get(key)
+        if (!collection) this.error(`[markdown] unknown collection "${key}"`)
+
+        const entries = await loadEntries(collection.files(), f => this.addWatchFile(f))
+        return `export default ${JSON.stringify(entries)}`
+      },
+    },
+    hotUpdate(ctx) {
+      const affected = [...collections]
+        .filter(([, collection]) => collection.matches(ctx.file))
+        .map(([key]) =>
+          this.environment.moduleGraph.getModuleById(
+            `${MODULE_ID_VIRTUAL_PREFIX + MARKDOWN_COLLECTION_MODULE_ID + key}`
+          )
+        )
+        .filter(mod => mod !== undefined)
+
+      if (affected.length) return [...ctx.modules, ...affected]
+    },
+  }
+
+  return [markdownPlugin, markdownContentsPlugin, collectionsPlugin]
 }
 
 interface RenderContext {
