@@ -15,20 +15,21 @@ import {
   transformerNotationFocus,
   transformerNotationHighlight,
 } from '@shikijs/transformers'
-import { createHighlighter as createShikiHighlighter } from 'shiki'
+import { createHighlighter } from 'shiki'
 import { parseFenceInfo } from './utils/parse.ts'
 
-export type ThemeOptions =
-  | ThemeRegistrationAny
-  | BuiltinTheme
-  | {
-      light: ThemeRegistrationAny | BuiltinTheme
-      dark: ThemeRegistrationAny | BuiltinTheme
-    }
+type Theme = ThemeRegistrationAny | BuiltinTheme
 
-export type HighlighterHooks = (hl: Highlighter) => Awaitable<void>
+interface DualTheme extends Record<string, Theme> {
+  light: Theme
+  dark: Theme
+}
 
-export interface CreateHighlighterOptions {
+export type ThemeOptions = Theme | DualTheme
+
+export type HighlighterHook = (highlighter: Highlighter) => Awaitable<void>
+
+export interface HighlighterOptions {
   /**
    * Configure shiki theme.
    *
@@ -37,18 +38,15 @@ export interface CreateHighlighterOptions {
    */
   theme: ThemeOptions
   /**
-   * Custom syntax highlighter language or preload built-in languages.
+   * Custom language or built-in languages to preload.
    */
   languages: (LanguageInput | BuiltinLanguage)[]
   /**
-   * Configure fallback language when the language not available.
-   * Make sure to add the specified language to language list options,
-   * so the fallback language is loaded.
+   * Used when a code block's language is missing or not loaded.
+   * Add it to `languages` so it is available.
    * @default 'txt'
-   *
-   * @example { languages: ['txt', ...], defaultLang: 'txt' }
    */
-  defaultLang?: string
+  fallbackLang?: string
   /**
    * Add custom shiki transformers
    */
@@ -56,31 +54,32 @@ export interface CreateHighlighterOptions {
   /**
    * Configure shiki instance.
    */
-  shikiConfig?: HighlighterHooks
+  shikiSetup?: HighlighterHook
 }
 
-export interface CreateHighlighterFn {
-  loadLanguage: (langs: string[]) => Promise<void>
+export interface MarkdownHighlighter {
+  loadLanguages: (langs: string[]) => Promise<void>
   highlight: (code: string, lang: string, meta: string) => string
   dispose: () => void
 }
 
-export async function createHighlighter(
-  options: CreateHighlighterOptions
-): Promise<CreateHighlighterFn> {
-  const highlighter = await createShikiHighlighter({
-    themes:
-      typeof options.theme === 'object' && 'light' in options.theme && 'dark' in options.theme
-        ? [options.theme.light, options.theme.dark]
-        : [options.theme],
+function isDualTheme(theme: ThemeOptions): theme is DualTheme {
+  return typeof theme === 'object' && 'light' in theme && 'dark' in theme
+}
+
+export async function createMarkdownHighlighter(
+  options: HighlighterOptions
+): Promise<MarkdownHighlighter> {
+  const { theme, fallbackLang = 'txt' } = options
+
+  const highlighter = await createHighlighter({
+    themes: isDualTheme(theme) ? [theme.light, theme.dark] : [theme],
     langs: options.languages,
   })
 
-  if (options.shikiConfig) {
-    await options.shikiConfig(highlighter)
-  }
+  await options.shikiSetup?.(highlighter)
 
-  const builtinTransformers: ShikiTransformer[] = [
+  const transformers: ShikiTransformer[] = [
     transformerDisableVueInterpolation(),
     transformerNotationHighlight(),
     transformerNotationDiff(),
@@ -88,36 +87,38 @@ export async function createHighlighter(
     transformerNotationErrorLevel(),
     transformerMetaHighlight(),
     transformerLineNumbers(),
-  ] as const
+    ...(options.shikiTransformers ?? []),
+  ]
 
-  function normalizeLang(lang: string | undefined) {
-    const wanted = lang || options.defaultLang || 'txt'
-    return highlighter.getLoadedLanguages().includes(wanted) ? wanted : 'txt'
-  }
+  const themeConfig = isDualTheme(theme)
+    ? { themes: theme, defaultColor: false as const }
+    : { theme }
 
-  function isBundledLang(lang: string): lang is BundledLanguage {
-    return lang in highlighter.getBundledLanguages()
+  const isLoaded = (lang: string) => highlighter.getLoadedLanguages().includes(lang)
+
+  const isBundled = (lang: string): lang is BundledLanguage =>
+    lang in highlighter.getBundledLanguages()
+
+  function resolveLang(lang: string) {
+    if (isLoaded(lang)) return lang
+    return isLoaded(fallbackLang) ? fallbackLang : 'txt'
   }
 
   return {
-    async loadLanguage(langs) {
-      const pending = langs.filter(
-        l => !highlighter.getLoadedLanguages().includes(l) && isBundledLang(l)
-      )
-      await Promise.all(pending.map(p => highlighter.loadLanguage(p as BundledLanguage)))
+    async loadLanguages(langs) {
+      const missing = langs.filter(isBundled).filter(lang => !isLoaded(lang))
+      await highlighter.loadLanguage(...missing)
     },
-    highlight(code, lang, attrs) {
+    highlight(code, lang, meta) {
       return highlighter.codeToHtml(code, {
-        lang: normalizeLang(lang),
-        meta: { __raw: attrs },
-        transformers: [...builtinTransformers, ...(options.shikiTransformers ?? [])],
-        ...(typeof options.theme === 'object' && 'light' in options.theme && 'dark' in options.theme
-          ? { themes: options.theme, defaultColor: false }
-          : { theme: options.theme }),
+        ...themeConfig,
+        lang: resolveLang(lang),
+        meta: { __raw: meta },
+        transformers,
       })
     },
     dispose() {
-      return highlighter.dispose()
+      highlighter.dispose()
     },
   }
 }
@@ -125,8 +126,8 @@ export async function createHighlighter(
 function transformerDisableVueInterpolation(): ShikiTransformer {
   return {
     name: 'local:transformer-disable-vue-interpolation',
-    pre(hast) {
-      hast.properties['v-pre'] = ''
+    pre(node) {
+      node.properties['v-pre'] = ''
     },
   }
 }
@@ -135,19 +136,20 @@ function transformerLineNumbers(): ShikiTransformer {
   return {
     name: 'local:transformer-line-numbers',
     pre(node) {
-      const attrs = this.options.meta?.__raw
-      const parsedAttrs = parseFenceInfo(attrs ?? '')
-
-      if (parsedAttrs.lineNumbers !== true && typeof parsedAttrs.lineNumbers !== 'number') return
+      const { lineNumbers } = parseFenceInfo(this.options.meta?.__raw ?? '')
+      if (lineNumbers !== true && typeof lineNumbers !== 'number') return
 
       this.addClassToHast(node, 'line-numbers')
+      if (typeof lineNumbers !== 'number') return
 
-      if (typeof parsedAttrs.lineNumbers === 'number') {
-        const base = String(node.properties.style ?? '')
-          .trim()
-          .replace(/;?$/, ';')
-        node.properties.style = `${base === ';' ? '' : `${base} `}--line-numbers-start: ${parsedAttrs.lineNumbers};`
-      }
+      const style = String(node.properties.style ?? '')
+        .trim()
+        .replace(/;$/, '')
+
+      node.properties.style = [style, `--line-numbers-start: ${lineNumbers}`]
+        .filter(Boolean)
+        .join('; ')
+        .concat(';')
     },
   }
 }

@@ -1,131 +1,39 @@
-import type { Plugin } from 'vite'
+import type { EnvironmentModuleNode, Plugin } from 'vite'
 import type { Layout } from '../../src/lib/contents/schema.ts'
 import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
 import type { Collection } from './collection.ts'
-import type { MarkdownOptions, RenderResult } from './markdown.ts'
-import type { Options } from './options.ts'
+import type { RenderResult } from './markdown.ts'
+import type { MarkdownPluginOptions } from './options.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 import { globSync } from 'tinyglobby'
 import * as v from 'valibot'
 import { schemas } from '../../src/lib/contents/schema.ts'
 import { createCollection } from './collection.ts'
-import { createMarkdownRenderer } from './markdown.ts'
+import { createMarkdownCompiler } from './compiler.ts'
 import { resolveOptions } from './options.ts'
 
-interface CompileResult {
-  result: Promise<RenderResult>
-  output: Promise<string>
-}
-
-interface CacheEntry extends CompileResult {
-  source: string
-}
-
 const MARKDOWN_RE = /\.md$/
-const MODULE_ID_VIRTUAL_PREFIX = '\0'
-const MARKDOWN_CONTENTS_MODULE_ID = 'virtual:markdown-contents'
-const MARKDOWN_COLLECTION_MODULE_ID = 'virtual:markdown-collection/'
+const CONTENTS_ID = 'virtual:markdown-contents'
+const RESOLVED_CONTENTS_ID = `\0${CONTENTS_ID}`
+const COLLECTION_PREFIX = 'virtual:markdown-collection/'
+const RESOLVED_COLLECTION_PREFIX = `\0${COLLECTION_PREFIX}`
 
-export function markdown(options: Options = {}): Plugin[] {
-  const resolvedOptions = resolveOptions(options)
-
-  let ctx: Promise<RenderContext> | undefined
+export function markdown(options: MarkdownPluginOptions = {}): Plugin[] {
+  const resolved = resolveOptions(options)
+  const compiler = createMarkdownCompiler(resolved)
   const collections = new Map<string, Collection>()
-
-  function getRenderContext() {
-    return (ctx ??= createRenderContext(resolvedOptions.markdown).catch(e => {
-      ctx = undefined
-      throw e
-    }))
-  }
-
-  async function disposeRenderContext() {
-    if (!ctx) return
-
-    const current = ctx
-    ctx = undefined
-
-    const context = await current.catch(() => undefined)
-    if (!context) return
-
-    context.cache.clear()
-
-    try {
-      await context.dispose()
-    } catch (error) {
-      console.error('[vite-plugin-markdown] dispose failed', error)
-    }
-  }
-
-  async function compile(source: string, id: string): Promise<CompileResult> {
-    const ctx = await getRenderContext()
-
-    const hit = ctx.cache.get(id)
-    if (hit && hit.source === source) return { output: hit.output, result: hit.result }
-
-    const result = ctx.render(source)
-    const output = result.then(assembleSfc)
-
-    const entry: CacheEntry = { source, output, result }
-    ctx.cache.set(id, entry)
-
-    /**
-     * Never cache a failure, the check is to prevent changing new entry
-     * over a late failure entry from pending process.
-     */
-    output.catch(() => {
-      if (ctx.cache.get(id) === entry) ctx.cache.delete(id)
-    })
-
-    return { output, result }
-  }
-
-  async function assembleSfc(payload: RenderResult) {
-    const templateBlock = `<template>${resolvedOptions.applyTemplate(payload)}</template>`
-
-    return [
-      payload.sfc?.script?.content,
-      payload.sfc?.scriptSetup?.content,
-      templateBlock,
-      ...(payload.sfc?.styles.map(b => b.content) ?? []),
-      ...(payload.sfc?.customBlocks.map(b => b.content) ?? []),
-    ]
-      .filter(Boolean)
-      .join('\n')
-  }
 
   function loadEntries(files: string[], watch: (file: string) => void) {
     return Promise.all(
       files.map(async file => {
         watch(file)
-        const code = await fs.promises.readFile(file, 'utf-8')
-        const { result } = await compile(code, file)
-        return toEntry(file, await result)
+        const source = await fs.promises.readFile(file, 'utf-8')
+        const res = compiler.compile(source, file)
+        const meta = await res.meta
+        return createEntry(file, meta, resolved.contentDir)
       })
     )
-  }
-
-  function toEntry(file: string, result: RenderResult): MarkdownEntry {
-    const raw = result.frontmatter ?? {}
-    const layout = raw.layout as Layout
-
-    const schema = schemas[layout]
-    if (!schema) {
-      throw new Error(`[markdown] ${file}: unknown layout "${String(layout)}"`)
-    }
-
-    const parsed = v.safeParse(schema, raw)
-    if (!parsed.success) {
-      throw new Error(`[markdown] ${file}: ${v.summarize(parsed.issues)}`)
-    }
-
-    return {
-      path: `/${path.relative(resolvedOptions.contentsFolder, file).replace(MARKDOWN_RE, '')}`,
-      layout,
-      frontmatter: parsed.output,
-      headers: result.headers,
-    } as MarkdownEntry
   }
 
   const markdownPlugin: Plugin = {
@@ -134,123 +42,116 @@ export function markdown(options: Options = {}): Plugin[] {
     sharedDuringBuild: true,
     transform: {
       filter: { id: MARKDOWN_RE },
-      async handler(code, id) {
-        return compile(code, id).then(res => res.output)
+      handler(code, id) {
+        const res = compiler.compile(code, id)
+        return res.sfc
       },
     },
     configureServer(server) {
-      server.httpServer?.once('close', disposeRenderContext)
+      server.httpServer?.once('close', compiler.dispose)
     },
-    async closeWatcher() {
-      await disposeRenderContext()
+    async closeBundle() {
+      // in watch and dev mode the renderer must survive between rebuilds
+      if (!this.meta.watchMode) await compiler.dispose()
+    },
+    closeWatcher() {
+      return compiler.dispose()
     },
   }
 
-  const markdownContentsPlugin: Plugin = {
+  const contentsPlugin: Plugin = {
     name: 'local:vite-plugin-markdown:contents',
     sharedDuringBuild: true,
+    configureServer(server) {
+      server.watcher.add(resolved.contentDir)
+    },
     resolveId: {
-      filter: { id: new RegExp(`^${MARKDOWN_CONTENTS_MODULE_ID}$`) },
-      handler(id) {
-        return MODULE_ID_VIRTUAL_PREFIX + id
-      },
+      filter: { id: new RegExp(`^${CONTENTS_ID}$`) },
+      handler: () => RESOLVED_CONTENTS_ID,
     },
     load: {
-      filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX}${MARKDOWN_CONTENTS_MODULE_ID}$`) },
+      filter: { id: new RegExp(`^${RESOLVED_CONTENTS_ID}$`) },
       async handler() {
-        const files = globSync('**/*.md', { cwd: resolvedOptions.contentsFolder, absolute: true })
-        const entries = await loadEntries(files, f => this.addWatchFile(f))
-
+        const files = globSync('**/*.md', { cwd: resolved.contentDir, absolute: true }).sort()
+        const entries = await loadEntries(files, file => this.addWatchFile(file))
         return `export const entries = ${JSON.stringify(entries)}; export default entries;`
       },
     },
-    hotUpdate(ctx) {
-      if (!MARKDOWN_RE.test(ctx.file)) return
+    hotUpdate(update) {
+      if (!MARKDOWN_RE.test(update.file) || !isInside(resolved.contentDir, update.file)) return
 
-      const mod = this.environment.moduleGraph.getModuleById(
-        MODULE_ID_VIRTUAL_PREFIX + MARKDOWN_CONTENTS_MODULE_ID
-      )
-      if (mod) return [...ctx.modules, mod]
+      const mod = this.environment.moduleGraph.getModuleById(RESOLVED_CONTENTS_ID)
+      if (mod) return [...update.modules, mod]
     },
   }
 
   const collectionsPlugin: Plugin = {
     name: 'local:vite-plugin-markdown:collections',
     configResolved(config) {
-      for (const [key, opts] of Object.entries(resolvedOptions.collections)) {
-        collections.set(key, createCollection(opts, config.root))
+      for (const [name, collectionOptions] of Object.entries(resolved.collections)) {
+        collections.set(name, createCollection(collectionOptions, config.root))
       }
     },
     configureServer(server) {
       for (const { dir } of collections.values()) server.watcher.add(dir)
     },
     resolveId: {
-      filter: { id: new RegExp(`^${MARKDOWN_COLLECTION_MODULE_ID}`) },
-      handler(id) {
-        return MODULE_ID_VIRTUAL_PREFIX + id
-      },
+      filter: { id: new RegExp(`^${COLLECTION_PREFIX}`) },
+      handler: id => `\0${id}`,
     },
     load: {
-      filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX + MARKDOWN_COLLECTION_MODULE_ID}`) },
+      filter: { id: new RegExp(`^${RESOLVED_COLLECTION_PREFIX}`) },
       async handler(id) {
-        const key = id.slice(1 + MARKDOWN_COLLECTION_MODULE_ID.length)
-        const collection = collections.get(key)
-        if (!collection) this.error(`[markdown] unknown collection "${key}"`)
+        const name = id.slice(RESOLVED_COLLECTION_PREFIX.length)
+        const collection = collections.get(name)
+        if (!collection) throw this.error(`[markdown] unknown collection "${name}"`)
 
-        const entries = await loadEntries(collection.files(), f => this.addWatchFile(f))
+        const entries = await loadEntries(collection.files(), file => this.addWatchFile(file))
         return `export default ${JSON.stringify(entries)}`
       },
     },
-    hotUpdate(ctx) {
-      const affected = [...collections]
-        .filter(([, collection]) => collection.matches(ctx.file))
-        .map(([key]) =>
-          this.environment.moduleGraph.getModuleById(
-            `${MODULE_ID_VIRTUAL_PREFIX + MARKDOWN_COLLECTION_MODULE_ID + key}`
-          )
-        )
-        .filter(mod => mod !== undefined)
+    hotUpdate(update) {
+      const affected: EnvironmentModuleNode[] = []
 
-      if (affected.length) return [...ctx.modules, ...affected]
-    },
-  }
+      for (const [name, collection] of collections) {
+        if (!collection.matches(update.file)) continue
 
-  return [markdownPlugin, markdownContentsPlugin, collectionsPlugin]
-}
-
-interface RenderContext {
-  cache: Map<string, CacheEntry>
-  render: (source: string) => Promise<RenderResult>
-  dispose: () => Promise<void>
-}
-
-async function createRenderContext(options: MarkdownOptions): Promise<RenderContext> {
-  const renderer = await createMarkdownRenderer(options)
-  const queue = new Set<Promise<unknown>>()
-
-  let disposing: Promise<void> | undefined
-
-  return {
-    cache: ((globalThis as any).__VITE_PLUGIN_MARKDOWN_RENDER_CACHE ??= new Map()),
-    render(source) {
-      if (disposing) {
-        return Promise.reject(new Error('[vite-plugin-markdown] RenderContext is disposed'))
+        const mod = this.environment.moduleGraph.getModuleById(RESOLVED_COLLECTION_PREFIX + name)
+        if (mod) affected.push(mod)
       }
 
-      const task = renderer.render(source)
-      queue.add(task)
-
-      /** force promise to resolve, so it never cause unhandled rejection */
-      const settle = () => void queue.delete(task)
-      task.then(settle, settle)
-
-      return task
-    },
-    async dispose() {
-      return (disposing ??= (async function () {
-        await Promise.allSettled(queue)
-        await renderer.dispose()
-      })())
+      if (affected.length) return [...update.modules, ...affected]
     },
   }
+
+  return [markdownPlugin, contentsPlugin, collectionsPlugin]
+}
+
+function createEntry(file: string, rendered: RenderResult, contentDir: string): MarkdownEntry {
+  const frontmatter = rendered.frontmatter ?? {}
+  const layout = frontmatter.layout as Layout
+
+  const schema = schemas[layout]
+  if (!schema) {
+    throw new Error(`[markdown] ${file}: unknown layout "${String(layout)}"`)
+  }
+
+  const parsed = v.safeParse(schema, frontmatter)
+  if (!parsed.success) {
+    throw new Error(`[markdown] ${file}: ${v.summarize(parsed.issues)}`)
+  }
+
+  const route = path.relative(contentDir, file).split(path.sep).join('/').replace(MARKDOWN_RE, '')
+
+  return {
+    path: `/${route}`,
+    layout,
+    frontmatter: parsed.output,
+    headers: rendered.headers,
+  } as MarkdownEntry
+}
+
+function isInside(dir: string, file: string) {
+  const relative = path.relative(dir, file)
+  return !relative.startsWith('..') && !path.isAbsolute(relative)
 }
