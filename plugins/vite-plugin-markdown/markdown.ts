@@ -3,14 +3,14 @@ import type { FrontmatterPluginOptions } from '@mdit-vue/plugin-frontmatter'
 import type { HeadersPluginOptions } from '@mdit-vue/plugin-headers'
 import type { SfcPluginOptions } from '@mdit-vue/plugin-sfc'
 import type { Env, MarkdownItOptions } from 'markdown-it'
-import type { CreateHighlighterOptions } from './highlighter.ts'
+import type { HighlighterOptions } from './highlighter.ts'
 import type { Awaitable } from './utils/types.ts'
 import { componentPlugin } from '@mdit-vue/plugin-component'
 import { frontmatterPlugin } from '@mdit-vue/plugin-frontmatter'
 import { headersPlugin } from '@mdit-vue/plugin-headers'
 import { sfcPlugin } from '@mdit-vue/plugin-sfc'
 import MarkdownIt from 'markdown-it'
-import { createHighlighter } from './highlighter.ts'
+import { createMarkdownHighlighter } from './highlighter.ts'
 import { anchorPlugin } from './markdown-plugins/anchor.ts'
 import { attrsPlugin } from './markdown-plugins/attrs.ts'
 import { calloutPlugin } from './markdown-plugins/callout.ts'
@@ -22,7 +22,7 @@ import { tablePlugin } from './markdown-plugins/table.ts'
 
 export type MarkdownHooks = (md: InstanceType<typeof MarkdownIt>) => Awaitable<void>
 
-export interface MarkdownOptions extends CreateHighlighterOptions, MarkdownItOptions {
+export interface MarkdownOptions extends HighlighterOptions, MarkdownItOptions {
   /* -------------------- General Options -------------------- */
 
   /**
@@ -63,13 +63,13 @@ export interface RenderResult {
 
 export interface MarkdownRenderer {
   render: (source: string) => Promise<RenderResult>
-  dispose: () => Promise<void>
+  dispose: () => void
 }
 
-const SPACES_CHAR_RE = /\s+/
+const WHITESPACE_RE = /\s+/
 
 export async function createMarkdownRenderer(options: MarkdownOptions): Promise<MarkdownRenderer> {
-  const highlighter = await createHighlighter(options)
+  const highlighter = await createMarkdownHighlighter(options)
   const md = new MarkdownIt({
     html: true,
     linkify: true,
@@ -79,9 +79,7 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
 
   md.linkify.set({ fuzzyLink: false })
 
-  if (options.preConfig) {
-    await options.preConfig(md)
-  }
+  await options.preConfig?.(md)
 
   anchorPlugin(md)
   attrsPlugin(md)
@@ -92,19 +90,19 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
   emojiPlugin(md)
   tablePlugin(md)
 
-  ;(options.frontmatter ??= {}).grayMatterOptions ??= {}
-
   componentPlugin(md, options.component)
-  frontmatterPlugin(md, options.frontmatter)
+  frontmatterPlugin(md, {
+    ...options.frontmatter,
+    // keep your original default without mutating the user's options
+    grayMatterOptions: options.frontmatter?.grayMatterOptions ?? {},
+  })
   headersPlugin(md, options.headers)
   sfcPlugin(md, options.sfc)
 
-  if (options.config) {
-    await options.config(md)
-  }
+  await options.config?.(md)
 
-  function langOf(info: string) {
-    return md.utils.unescapeAll(info).trim().split(SPACES_CHAR_RE)[0] ?? ''
+  function getFenceLang(info: string) {
+    return md.utils.unescapeAll(info).trim().split(WHITESPACE_RE)[0] ?? ''
   }
 
   return {
@@ -112,25 +110,19 @@ export async function createMarkdownRenderer(options: MarkdownOptions): Promise<
       const env = {} as Env
       const tokens = md.parse(source, env)
 
-      /**
-       * Load every language the document uses in parallel
-       */
-      const langs = [
-        ...new Set(tokens.filter(t => t.type === 'fence').map(t => langOf(t.info))),
-      ].filter(Boolean)
-      await highlighter.loadLanguage(langs)
-
-      const html = md.renderer.render(tokens, md.options, env)
+      // load every language the document uses before the synchronous render
+      const langs = tokens
+        .filter(token => token.type === 'fence')
+        .map(token => getFenceLang(token.info))
+      await highlighter.loadLanguages([...new Set(langs)].filter(Boolean))
 
       return {
-        html,
+        html: md.renderer.render(tokens, md.options, env),
         frontmatter: env.frontmatter,
         headers: env.headers,
         sfc: env.sfcBlocks,
       }
     },
-    async dispose() {
-      highlighter.dispose()
-    },
+    dispose: highlighter.dispose,
   }
 }
