@@ -1,11 +1,4 @@
-declare module 'virtual:markdown-contents' {
-  import type { MarkdownEntry } from '@/lib/contents/types'
-
-  export const entries: MarkdownEntry[]
-  export default entries
-}
-
-declare module 'virtual:markdown-collection/*' {
+declare module 'virtual:markdown-collection/all' {
   import type { MarkdownEntry } from '@/lib/contents/types'
 
   export const entries: MarkdownEntry[]

@@ -1,4 +1,4 @@
-import type { MarkdownRenderer, RenderResult } from './markdown.ts'
+import type { MarkdownOptions, MarkdownRenderer, RenderResult } from './markdown.ts'
 import type { ResolvedOptions } from './options.ts'
 import { createMarkdownRenderer } from './markdown.ts'
 
@@ -7,19 +7,29 @@ export interface CompileResult {
   sfc: Promise<string>
 }
 
-interface CacheEntry extends CompileResult {
+interface CacheEntry {
   source: string
+  renderResult: Promise<RenderResult>
+}
+
+type RenderCache = Map<string, CacheEntry>
+
+const globalStore = globalThis as typeof globalThis & {
+  __VITE_PLUGIN_MARKDOWN_RENDER_CACHE?: RenderCache
 }
 
 export interface MarkdownCompiler {
+  /** reuse render cache accros plugin instances */
+  useSharedCache: () => void
   compile: (source: string, id: string) => CompileResult
   dispose: () => Promise<void>
 }
 
 export function createMarkdownCompiler(options: ResolvedOptions): MarkdownCompiler {
-  const cache = new Map<string, CacheEntry>()
-  const pending = new Set<Promise<unknown>>()
+  let cache: RenderCache = new Map()
   let rendererPromise: Promise<MarkdownRenderer> | undefined
+  let fingerprint: string | undefined
+  const pending = new Set<Promise<unknown>>()
 
   function getRenderer() {
     return (rendererPromise ??= createMarkdownRenderer(options.markdown).catch(e => {
@@ -28,27 +38,42 @@ export function createMarkdownCompiler(options: ResolvedOptions): MarkdownCompil
     }))
   }
 
-  function compile(source: string, id: string): CompileResult {
-    const cached = cache.get(id)
-    if (cached?.source === source) return cached
+  function useSharedCache() {
+    cache = globalStore.__VITE_PLUGIN_MARKDOWN_RENDER_CACHE ??= new Map()
+  }
 
-    const meta = getRenderer().then(renderer => renderer.render(source))
-    const sfc = meta.then(result => assembleSfc(result, options.applyTemplate))
-    const entry: CacheEntry = { source, meta, sfc }
+  function render(source: string, id: string) {
+    fingerprint ??= serializeOptions(options.markdown)
+    const key = `${fingerprint}\0${id}`
 
-    cache.set(id, entry)
-    pending.add(sfc)
+    const cached = cache.get(key)
+    if (cached?.source === source) return cached.renderResult
 
-    sfc.then(
-      () => pending.delete(sfc),
+    const process = getRenderer().then(r => r.render(source))
+    const entry: CacheEntry = { source, renderResult: process }
+    const target = cache
+
+    target.set(key, entry)
+    pending.add(process)
+
+    process.then(
+      () => pending.delete(process),
       () => {
-        pending.delete(sfc)
+        pending.delete(process)
         // dont cache a failure from late promise when new promise already resolved
-        if (cache.get(id) === entry) cache.delete(id)
+        if (target.get(key) === entry) target.delete(key)
       }
     )
 
-    return entry
+    return process
+  }
+
+  function compile(source: string, id: string): CompileResult {
+    const renderResult = render(source, id)
+    return {
+      meta: renderResult,
+      sfc: renderResult.then(res => assembleSfc(res, options.applyTemplate)),
+    }
   }
 
   async function dispose() {
@@ -56,8 +81,6 @@ export function createMarkdownCompiler(options: ResolvedOptions): MarkdownCompil
     if (!current) return
 
     rendererPromise = undefined
-    cache.clear()
-
     await Promise.allSettled([...pending])
 
     try {
@@ -68,7 +91,13 @@ export function createMarkdownCompiler(options: ResolvedOptions): MarkdownCompil
     }
   }
 
-  return { compile, dispose }
+  return { useSharedCache, compile, dispose }
+}
+
+function serializeOptions(options: MarkdownOptions) {
+  return JSON.stringify(options, (_, value) =>
+    typeof value === 'function' || value instanceof RegExp ? String(value) : value
+  )
 }
 
 function assembleSfc(

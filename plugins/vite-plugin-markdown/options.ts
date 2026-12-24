@@ -1,8 +1,15 @@
-import type { CollectionOptions } from './collection.ts'
+import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
-import path from 'node:path'
+import type { PageMap } from './pages.ts'
+
+export type CollectionFilter = (entry: MarkdownEntry) => boolean
 
 export interface MarkdownPluginOptions {
+  /**
+   * Markdown pages collected from vue router
+   */
+  pages: PageMap
+
   /**
    * Apply layout wrapper to the rendered markdown.
    * @default ({html}) => `<div>${html}</div>`
@@ -10,15 +17,10 @@ export interface MarkdownPluginOptions {
   applyTemplate?: (result: RenderResult) => string
 
   /**
-   * Folder to scan for files and generate content metadata.
-   * @default 'src/pages'
+   * Custom collections, filtered from the built-in `all` collection.
+   * @example { post: entry => entry.path.startsWith('/posts/') }
    */
-  contentDir?: string
-
-  /**
-   * Generate markdown virtual collection
-   */
-  collections?: Record<string, CollectionOptions>
+  collections?: Record<string, CollectionFilter>
 
   /**
    * Configure markdown renderer
@@ -31,12 +33,18 @@ export type ResolvedOptions = Required<Omit<MarkdownPluginOptions, 'markdown'>> 
 }
 
 export function resolveOptions(options: MarkdownPluginOptions): ResolvedOptions {
-  const { markdown = {} } = options
+  const { markdown = {}, collections = {} } = options
+
+  if ('all' in collections) {
+    throw new Error(
+      '[vite-plugin-markdown] cannot use "all" collection name, "all" collection is already used as built-in collection name'
+    )
+  }
 
   return {
     applyTemplate: options.applyTemplate ?? (({ html }) => `<div>${html}</div>`),
-    collections: options.collections ?? {},
-    contentDir: path.resolve(options.contentDir ?? 'src/pages'),
+    pages: options.pages,
+    collections: { ...options.collections, all: () => true },
     markdown: {
       ...markdown,
       theme: markdown.theme ?? { light: 'github-light', dark: 'github-dark' },
