@@ -23,6 +23,25 @@ export default defineConfig(() => {
       }),
       markdown({
         pages,
+        transformCollection(name, entries) {
+          if (name === 'all') {
+            entries.push({
+              path: '/',
+              layout: 'post',
+              frontmatter: {
+                draft: false,
+                slug: '/',
+                title: 'Fake post title',
+                description: 'This post added from config',
+                layout: 'post',
+                author: 'Bot',
+                date: '2026-12-24',
+                tags: [],
+              },
+              headers: [],
+            })
+          }
+        },
         applyTemplate({ html, frontmatter, headers }) {
           const json = escapeVueProps({ ...frontmatter, toc: headers })
           return `<MarkdownWrapper :frontmatter="${json}">${html}</MarkdownWrapper>`

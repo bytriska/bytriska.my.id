@@ -103,7 +103,9 @@ export function markdown(options: MarkdownPluginOptions): Plugin[] {
         }
 
         const entries = await loadEntries(file => this.addWatchFile(file))
-        return `export default ${JSON.stringify(entries.filter(resolved.collections[name]))}`
+        const filtered = entries.filter(resolved.collections[name])
+        const transformed = (await resolved.transformCollection?.(name, filtered)) ?? filtered
+        return `export default ${JSON.stringify(transformed)}`
       },
     },
     async hotUpdate(update) {

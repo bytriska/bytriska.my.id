@@ -1,6 +1,7 @@
 import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
 import type { PageMap } from './pages.ts'
+import type { Awaitable } from './utils/types.ts'
 
 export type CollectionFilter = (entry: MarkdownEntry) => boolean
 
@@ -22,14 +23,23 @@ export interface MarkdownPluginOptions {
    */
   collections?: Record<string, CollectionFilter>
 
+  /** Transform collection */
+  transformCollection?: (
+    name: string,
+    entries: MarkdownEntry[]
+  ) => Awaitable<MarkdownEntry[] | void>
+
   /**
    * Configure markdown renderer
    */
   markdown?: Partial<MarkdownOptions>
 }
 
-export type ResolvedOptions = Required<Omit<MarkdownPluginOptions, 'markdown'>> & {
+export type ResolvedOptions = Required<
+  Omit<MarkdownPluginOptions, 'markdown' | 'transformCollection'>
+> & {
   markdown: MarkdownOptions
+  transformCollection?: MarkdownPluginOptions['transformCollection']
 }
 
 export function resolveOptions(options: MarkdownPluginOptions): ResolvedOptions {
@@ -42,6 +52,7 @@ export function resolveOptions(options: MarkdownPluginOptions): ResolvedOptions 
   }
 
   return {
+    ...options,
     applyTemplate: options.applyTemplate ?? (({ html }) => `<div>${html}</div>`),
     pages: options.pages,
     collections: { ...options.collections, all: () => true },
