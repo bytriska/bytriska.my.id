@@ -28,7 +28,7 @@ export function markdown(options: MarkdownPluginOptions): Plugin[] {
     }
 
     const process = compiler.compile(source, file)
-    const meta = await process.meta
+    const meta = await process.getMeta()
     return createEntry(file, route, meta)
   }
 
@@ -55,8 +55,7 @@ export function markdown(options: MarkdownPluginOptions): Plugin[] {
     transform: {
       filter: { id: MARKDOWN_RE },
       handler(code, id) {
-        const res = compiler.compile(code, id)
-        return res.sfc
+        return compiler.compile(code, id).toSfc()
       },
     },
     configureServer(server) {
