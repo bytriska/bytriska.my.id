@@ -3,8 +3,8 @@ import type { ResolvedOptions } from './options.ts'
 import { createMarkdownRenderer } from './markdown.ts'
 
 export interface CompileResult {
-  meta: Promise<RenderResult>
-  sfc: Promise<string>
+  getMeta: () => Promise<RenderResult>
+  toSfc: () => Promise<string>
 }
 
 interface CacheEntry {
@@ -71,8 +71,8 @@ export function createMarkdownCompiler(options: ResolvedOptions): MarkdownCompil
   function compile(source: string, id: string): CompileResult {
     const renderResult = render(source, id)
     return {
-      meta: renderResult,
-      sfc: renderResult.then(res => assembleSfc(res, options.applyTemplate)),
+      getMeta: () => renderResult,
+      toSfc: () => renderResult.then(res => assembleSfc(res, options.applyTemplate)),
     }
   }
 
