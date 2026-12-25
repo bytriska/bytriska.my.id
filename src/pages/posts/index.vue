@@ -5,6 +5,7 @@ import { PostCard } from '@/components/post-card'
 import { CollectionTemplate } from '@/components/templates/collection'
 import { getPosts } from '@/lib/contents/post'
 
+definePage({ meta: { greeting: 'Hello' } })
 const meta = computed(() => ({
   title: 'Posts',
   description: 'A collection of all my posts.',
