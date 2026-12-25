@@ -3,14 +3,18 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
-import { createPageMap, escapeVueProps, markdown } from './plugins/vite-plugin-markdown/index.ts'
+import { vueReader } from './plugins/page-registry/readers/vue.ts'
+import { createPageRegistry } from './plugins/page-registry/registry.ts'
+import { markdownCollections } from './plugins/vite-plugin-markdown-collections/index.ts'
+import { escapeVueProps, markdown } from './plugins/vite-plugin-markdown/index.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/
 
 // https://vite.dev/config/
 export default defineConfig(() => {
-  const pages = createPageMap()
+  const registry = createPageRegistry()
+  registry.addReader(vueReader)
 
   return {
     appType: 'custom',
@@ -19,10 +23,17 @@ export default defineConfig(() => {
         routesFolder: 'src/pages',
         extensions: ['.vue', '.md'],
         dts: '.types/typed-router.d.ts',
-        beforeWriteFiles: pages.collect,
+        beforeWriteFiles: registry.collect,
       }),
       markdown({
-        pages,
+        pages: registry,
+        applyTemplate({ html, frontmatter, headers }) {
+          const json = escapeVueProps({ ...frontmatter, toc: headers })
+          return `<MarkdownWrapper :frontmatter="${json}">${html}</MarkdownWrapper>`
+        },
+      }),
+      markdownCollections({
+        pages: registry,
         transformCollection(name, entries) {
           if (name === 'all') {
             entries.push({
@@ -41,10 +52,6 @@ export default defineConfig(() => {
               headers: [],
             })
           }
-        },
-        applyTemplate({ html, frontmatter, headers }) {
-          const json = escapeVueProps({ ...frontmatter, toc: headers })
-          return `<MarkdownWrapper :frontmatter="${json}">${html}</MarkdownWrapper>`
         },
       }),
       vue({ include: [VUE_SFC_RE, MARKDOWN_RE] }),
