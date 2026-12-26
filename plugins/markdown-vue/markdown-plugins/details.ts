@@ -1,6 +1,6 @@
 import type { MarkdownIt } from 'markdown-it'
 import { container } from '@mdit/plugin-container'
-import { capitalizeString, escapeVueProps } from '../utils/render.ts'
+import { capitalizeString, escapeVueProps } from '../utils.ts'
 
 const DETAILS = 'details'
 

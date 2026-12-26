@@ -1,6 +1,6 @@
 import type { MarkdownIt } from 'markdown-it'
 import { attrs } from '@mdit/plugin-attrs'
-import { extractFenceMetaHighlight, normalizeFenceInfo } from '../utils/parse.ts'
+import { extractFenceMetaHighlight, normalizeFenceInfo } from '../utils.ts'
 
 export function attrsPlugin(md: InstanceType<typeof MarkdownIt>) {
   attrs(md)

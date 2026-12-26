@@ -6,7 +6,7 @@ import vueRouter from 'vue-router/vite'
 import { vueReader } from './plugins/page-registry/readers/vue.ts'
 import { createPageRegistry } from './plugins/page-registry/registry.ts'
 import { markdownCollections } from './plugins/vite-plugin-markdown-collections/index.ts'
-import { escapeVueProps, markdown } from './plugins/vite-plugin-markdown/index.ts'
+import { escapeVueProps, markdownVue } from './plugins/markdown-vue/index.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/
@@ -25,11 +25,11 @@ export default defineConfig(() => {
         dts: '.types/typed-router.d.ts',
         beforeWriteFiles: registry.collect,
       }),
-      markdown({
+      markdownVue({
         pages: registry,
         applyTemplate({ html, frontmatter, headers }) {
-          const json = escapeVueProps({ ...frontmatter, toc: headers })
-          return `<MarkdownWrapper :frontmatter="${json}">${html}</MarkdownWrapper>`
+          const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers }})
+          return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
         },
       }),
       markdownCollections({

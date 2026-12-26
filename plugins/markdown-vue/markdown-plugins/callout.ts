@@ -1,7 +1,7 @@
 import type { MarkdownIt } from 'markdown-it'
 import { alert } from '@mdit/plugin-alert'
 import { container } from '@mdit/plugin-container'
-import { capitalizeString, escapeVueProps } from '../utils/render.ts'
+import { capitalizeString, escapeVueProps } from '../utils.ts'
 
 const CALLOUT_TYPES = ['note', 'tip', 'important', 'warning', 'caution'] as const
 

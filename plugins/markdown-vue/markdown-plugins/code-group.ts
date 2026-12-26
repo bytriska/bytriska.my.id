@@ -1,8 +1,7 @@
 import type { MarkdownIt } from 'markdown-it'
 import type { MarkdownOptions } from '../markdown.ts'
 import { container } from '@mdit/plugin-container'
-import { extractFenceLanguage, extractFenceTitle, normalizeFenceInfo } from '../utils/parse.ts'
-import { escapeVueProps } from '../utils/render.ts'
+import { extractFenceLanguage, extractFenceTitle, escapeVueProps, normalizeFenceInfo, escapeHtml } from '../utils.ts'
 
 const CODE_GROUP = 'code-group'
 const CODE_GROUP_OPEN = `container_${CODE_GROUP}_open`
@@ -62,8 +61,8 @@ export function codeGroupPlugin(md: InstanceType<typeof MarkdownIt>) {
     const tabId = token.meta?.tabId
     if (!tabId) return code
 
-    const escaped = escapeVueProps(tabId) as string
-    return `<CodeGroupPanel${md.renderer.renderAttrs(token)} :tabId="${escaped}">${code}</CodeGroupPanel>`
+    const props = escapeVueProps({ tabId }) as string
+    return `<CodeGroupPanel${md.renderer.renderAttrs(token)} v-bind="${props}">${code}</CodeGroupPanel>`
   }
 
   container(md, {
@@ -74,8 +73,8 @@ export function codeGroupPlugin(md: InstanceType<typeof MarkdownIt>) {
         tabs: { title: string; language: string; id: string }[]
       }
 
-      const escaped = escapeVueProps(tabs) as string
-      return `<CodeGroup${md.renderer.renderAttrs(token)} :tabs="${escaped}">`
+      const props = escapeVueProps({ tabs }) as string
+      return `<CodeGroup${md.renderer.renderAttrs(token)} v-bind="${props}">`
     },
     closeRenderer() {
       return '</CodeGroup>'
