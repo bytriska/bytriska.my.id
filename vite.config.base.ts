@@ -5,8 +5,8 @@ import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
 import { vueReader } from './plugins/page-registry/readers/vue.ts'
 import { createPageRegistry } from './plugins/page-registry/registry.ts'
-import { markdownCollections } from './plugins/vite-plugin-markdown-collections/index.ts'
 import { escapeVueProps, markdownVue } from './plugins/markdown-vue/index.ts'
+import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/
@@ -32,7 +32,7 @@ export default defineConfig(() => {
           return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
         },
       }),
-      markdownCollections({
+      virtualPageCollections({
         pages: registry,
         transformCollection(name, entries) {
           if (name === 'all') {
