@@ -1,6 +1,6 @@
 import type { Layout } from './schema'
 import type { EntryOf, PostEntry } from './types'
-import entries from 'virtual:markdown-collection/all'
+import entries from 'virtual:page-collections/all'
 
 export function isPostEntry(entry: EntryOf<Layout>): entry is PostEntry {
   return entry.layout === 'post'
