@@ -72,7 +72,7 @@ export default defineConfig(() => {
       client: {
         build: {
           outDir: 'dist/client',
-          manifest: true,
+          ssrManifest: true,
           minify: true,
         },
       },
