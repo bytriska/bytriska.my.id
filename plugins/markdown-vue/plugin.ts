@@ -14,8 +14,8 @@ export function markdownVue(options: MarkdownVueOptions): Plugin {
     test: MARKDOWN_RE,
     async read(file) {
       const source = await fs.promises.readFile(file, 'utf-8')
-      const { frontmatter, headers } = await compiler.compile(source, file).getMeta()
-      return { meta: frontmatter ?? {}, headings: headers }
+      const meta = await compiler.compile(source, file).getMeta()
+      return { meta }
     },
   })
 

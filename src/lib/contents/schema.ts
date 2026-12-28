@@ -28,4 +28,4 @@ export const schemas = {
 }
 
 export type Layout = keyof typeof schemas
-export type FrontmatterOf<L extends Layout> = v.InferOutput<(typeof schemas)[L]>
+export type MetaOf<L extends Layout> = v.InferOutput<(typeof schemas)[L]>

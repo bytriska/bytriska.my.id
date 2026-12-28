@@ -52,7 +52,6 @@ export function createPageContext() {
 
       return {
         ...route,
-        headings: content?.headings,
         // router config and <route> blocks win over values from the file
         meta: { ...content?.meta, ...route.meta },
       }

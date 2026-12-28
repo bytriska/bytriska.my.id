@@ -97,7 +97,7 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
   }
 }
 
-function createEntry({ file, path, meta, headings }: PageRecord): MarkdownEntry {
+function createEntry({ file, path, meta }: PageRecord): MarkdownEntry {
   const layout = meta.layout as Layout
 
   const schema = schemas[layout]
@@ -110,5 +110,5 @@ function createEntry({ file, path, meta, headings }: PageRecord): MarkdownEntry 
     throw new Error(`[vite-plugin-virtual-page-collections]] ${file}: ${v.summarize(parsed.issues)}`)
   }
 
-  return { path, layout, frontmatter: parsed.output, headers: headings } as MarkdownEntry
+  return { path, layout, meta: parsed.output } as MarkdownEntry
 }

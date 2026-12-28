@@ -39,7 +39,7 @@ export default defineConfig(() => {
             entries.push({
               path: '/',
               layout: 'post',
-              frontmatter: {
+              meta: {
                 draft: false,
                 slug: '/',
                 title: 'Fake post title',
@@ -48,8 +48,7 @@ export default defineConfig(() => {
                 author: 'Bot',
                 date: '2026-12-24',
                 tags: [],
-              },
-              headers: [],
+              }
             })
           }
         },

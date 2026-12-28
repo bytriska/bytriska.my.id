@@ -9,6 +9,6 @@ export function isPostEntry(entry: EntryOf<Layout>): entry is PostEntry {
 export function getPosts() {
   return entries
     .filter(isPostEntry)
-    .filter(p => !p.frontmatter.draft)
-    .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date))
+    .filter(p => !p.meta.draft)
+    .sort((a, b) => b.meta.date.localeCompare(a.meta.date))
 }
