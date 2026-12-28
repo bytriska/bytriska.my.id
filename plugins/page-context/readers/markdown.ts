@@ -1,4 +1,4 @@
-import type { PageReader } from '../types'
+import type { PageReader } from '../types.ts'
 
 export interface MarkdownReaderOptions {
   getMeta: (file: string) => Promise<Record<string, unknown>>
