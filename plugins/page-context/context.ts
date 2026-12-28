@@ -33,7 +33,9 @@ export function createPageContext() {
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        reject(new Error('[page-context] no pages, is `beforeWriteFiles: pageContext.collect` set?'))
+        reject(
+          new Error('[page-context] no pages, is `beforeWriteFiles: pageContext.collect` set?')
+        )
       }, READY_TIMEOUT_MS)
     })
 

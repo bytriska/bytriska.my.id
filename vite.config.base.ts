@@ -3,9 +3,10 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
-import { vueReader } from './plugins/page-context/readers/vue.ts'
+import { markdownVue as createMarkdownVue, escapeVueProps } from './plugins/markdown-vue/index.ts'
 import { createPageContext } from './plugins/page-context/context.ts'
-import { escapeVueProps, markdownVue } from './plugins/markdown-vue/index.ts'
+import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
+import { createVueReader } from './plugins/page-context/readers/vue.ts'
 import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 
 const MARKDOWN_RE = /\.md$/
@@ -13,24 +14,26 @@ const VUE_SFC_RE = /\.vue$/
 
 // https://vite.dev/config/
 export default defineConfig(() => {
+  const markdownVue = createMarkdownVue({
+    applyTemplate({ html, frontmatter, headers }) {
+      const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers } })
+      return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
+    },
+  })
+
   const pageCtx = createPageContext()
-  pageCtx.addReader(vueReader)
+  pageCtx.addReader(createVueReader())
+  pageCtx.addReader(createMarkdownReader({ getMeta: markdownVue.api.getMeta }))
 
   return {
     appType: 'custom',
     plugins: [
+      markdownVue,
       vueRouter({
         routesFolder: 'src/pages',
         extensions: ['.vue', '.md'],
         dts: '.types/typed-router.d.ts',
         beforeWriteFiles: pageCtx.collect,
-      }),
-      markdownVue({
-        pages: pageCtx,
-        applyTemplate({ html, frontmatter, headers }) {
-          const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers }})
-          return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
-        },
       }),
       virtualPageCollections({
         pages: pageCtx,
@@ -48,7 +51,7 @@ export default defineConfig(() => {
                 author: 'Bot',
                 date: '2026-12-24',
                 tags: [],
-              }
+              },
             })
           }
         },

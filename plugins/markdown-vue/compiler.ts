@@ -2,8 +2,9 @@ import type { MarkdownOptions, MarkdownRenderer, RenderResult } from './markdown
 import type { ResolvedOptions } from './options.ts'
 import { createMarkdownRenderer } from './markdown.ts'
 
+export type MarkdownMeta = RenderResult['frontmatter']
 export interface CompileResult {
-  getMeta: () => Promise<RenderResult['frontmatter']>
+  getMeta: () => Promise<MarkdownMeta>
   toSfc: () => Promise<string>
 }
 

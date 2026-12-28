@@ -1,5 +1,5 @@
 import type { MarkdownIt } from 'markdown-it'
-import { normalizeFenceInfo, parseFenceInfo, escapeVueProps } from '../utils.ts'
+import { escapeVueProps, normalizeFenceInfo, parseFenceInfo } from '../utils.ts'
 
 export function codeBlockPlugin(md: InstanceType<typeof MarkdownIt>) {
   const fence = md.renderer.rules.fence!

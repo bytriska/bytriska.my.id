@@ -1,7 +1,12 @@
 import type { MarkdownIt } from 'markdown-it'
 import type { MarkdownOptions } from '../markdown.ts'
 import { container } from '@mdit/plugin-container'
-import { extractFenceLanguage, extractFenceTitle, escapeVueProps, normalizeFenceInfo, escapeHtml } from '../utils.ts'
+import {
+  escapeVueProps,
+  extractFenceLanguage,
+  extractFenceTitle,
+  normalizeFenceInfo,
+} from '../utils.ts'
 
 const CODE_GROUP = 'code-group'
 const CODE_GROUP_OPEN = `container_${CODE_GROUP}_open`

@@ -2,12 +2,14 @@ import type { PageMeta, PageReader } from '../types.ts'
 import fs from 'node:fs'
 import { babelParse, parse } from 'vue/compiler-sfc'
 
-export const vueReader: PageReader = {
-  test: /\.vue$/,
-  async read(file) {
-    const source = await fs.promises.readFile(file, 'utf-8')
-    return { meta: extractDefinePageMeta(source, file) }
-  },
+export function createVueReader(): PageReader {
+  return {
+    test: /\.vue$/,
+    async read(file) {
+      const source = await fs.promises.readFile(file, 'utf-8')
+      return { meta: extractDefinePageMeta(source, file) }
+    },
+  }
 }
 
 /** Statically reads `definePage({ meta })`, only literal values are supported */

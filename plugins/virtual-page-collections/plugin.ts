@@ -102,12 +102,16 @@ function createEntry({ file, path, meta }: PageRecord): MarkdownEntry {
 
   const schema = schemas[layout]
   if (!schema) {
-    throw new Error(`[vite-plugin-virtual-page-collections] ${file}: unknown layout "${String(layout)}"`)
+    throw new Error(
+      `[vite-plugin-virtual-page-collections] ${file}: unknown layout "${String(layout)}"`
+    )
   }
 
   const parsed = v.safeParse(schema, meta)
   if (!parsed.success) {
-    throw new Error(`[vite-plugin-virtual-page-collections]] ${file}: ${v.summarize(parsed.issues)}`)
+    throw new Error(
+      `[vite-plugin-virtual-page-collections]] ${file}: ${v.summarize(parsed.issues)}`
+    )
   }
 
   return { path, layout, meta: parsed.output } as MarkdownEntry
