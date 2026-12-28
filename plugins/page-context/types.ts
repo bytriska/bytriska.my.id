@@ -9,7 +9,6 @@ export interface PageMeta {
 
 export interface PageContent {
   meta: PageMeta
-  headings?: unknown[]
 }
 
 export interface PageRecord extends PageContent {
