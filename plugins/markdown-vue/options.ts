@@ -1,12 +1,6 @@
-import type { PageContext } from '../page-context/context.ts'
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
 
 export interface MarkdownVueOptions {
-  /**
-   * Shared page context, fed by Vue Router
-   */
-  pages?: PageContext
-
   /**
    * Apply layout wrapper to the rendered markdown.
    * @default ({html}) => `<div>${html}</div>`
@@ -19,9 +13,8 @@ export interface MarkdownVueOptions {
   markdown?: Partial<MarkdownOptions>
 }
 
-export type ResolvedOptions = Required<Omit<MarkdownVueOptions, 'markdown' | 'pages'>> & {
+export type ResolvedOptions = Required<Omit<MarkdownVueOptions, 'markdown'>> & {
   markdown: MarkdownOptions
-  pages?: MarkdownVueOptions['pages']
 }
 
 export function resolveOptions(options: MarkdownVueOptions): ResolvedOptions {

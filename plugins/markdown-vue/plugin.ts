@@ -1,25 +1,21 @@
 import type { Plugin } from 'vite'
+import type { MarkdownMeta } from './compiler.ts'
 import type { MarkdownVueOptions } from './options.ts'
 import fs from 'node:fs'
 import { createMarkdownCompiler } from './compiler.ts'
 import { resolveOptions } from './options.ts'
 
+export interface MarkdownVueApi {
+  getMeta: (file: string) => Promise<MarkdownMeta>
+}
+
 const MARKDOWN_RE = /\.md$/
 
-export function markdownVue(options: MarkdownVueOptions): Plugin {
+export function markdownVue(options: MarkdownVueOptions): Plugin & { api: MarkdownVueApi } {
   const resolved = resolveOptions(options)
   const compiler = createMarkdownCompiler(resolved)
 
-  resolved.pages?.addReader({
-    test: MARKDOWN_RE,
-    async read(file) {
-      const source = await fs.promises.readFile(file, 'utf-8')
-      const meta = await compiler.compile(source, file).getMeta()
-      return { meta }
-    },
-  })
-
-  const markdownVuePlugin: Plugin = {
+  const markdownVuePlugin: Plugin & { api: MarkdownVueApi } = {
     name: 'local:vite-plugin-markdown-vue',
     enforce: 'pre',
     configResolved(config) {
@@ -41,6 +37,12 @@ export function markdownVue(options: MarkdownVueOptions): Plugin {
     closeWatcher() {
       return compiler.dispose()
     },
+    api: {
+      async getMeta(file) {
+        const source = await fs.promises.readFile(file, 'utf-8')
+        return compiler.compile(source, file).getMeta()
+      }
+    }
   }
 
   return markdownVuePlugin
