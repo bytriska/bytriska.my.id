@@ -1,12 +1,12 @@
 import type { Plugin } from 'vite'
-import type { MarkdownPluginOptions } from './options.ts'
+import type { MarkdownVueOptions } from './options.ts'
 import fs from 'node:fs'
 import { createMarkdownCompiler } from './compiler.ts'
 import { resolveOptions } from './options.ts'
 
 const MARKDOWN_RE = /\.md$/
 
-export function markdown(options: MarkdownPluginOptions): Plugin[] {
+export function markdownVue(options: MarkdownVueOptions): Plugin {
   const resolved = resolveOptions(options)
   const compiler = createMarkdownCompiler(resolved)
 
@@ -19,8 +19,8 @@ export function markdown(options: MarkdownPluginOptions): Plugin[] {
     },
   })
 
-  const markdownPlugin: Plugin = {
-    name: 'local:vite-plugin-markdown',
+  const markdownVuePlugin: Plugin = {
+    name: 'local:vite-plugin-markdown-vue',
     enforce: 'pre',
     configResolved(config) {
       if (config.command === 'build') compiler.useSharedCache()
@@ -43,5 +43,5 @@ export function markdown(options: MarkdownPluginOptions): Plugin[] {
     },
   }
 
-  return [markdownPlugin]
+  return markdownVuePlugin
 }

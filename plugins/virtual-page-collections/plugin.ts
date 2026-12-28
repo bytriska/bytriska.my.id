@@ -7,12 +7,12 @@ import * as v from 'valibot'
 import { schemas } from '../../src/lib/contents/schema.ts'
 
 const MARKDOWN_RE = /\.md$/
-const PREFIX = 'virtual:markdown-collection/'
+const PREFIX = 'virtual:page-collections/'
 const RESOLVED_PREFIX = `\0${PREFIX}`
 
 export type CollectionFilter = (entry: MarkdownEntry) => boolean
 
-export interface MarkdownCollectionsOptions {
+export interface PageCollectionsOptions {
   /**
    *  Shared page registry, fed by Vue Router
    */
@@ -33,11 +33,11 @@ export interface MarkdownCollectionsOptions {
   ) => MarkdownEntry[] | void | Promise<MarkdownEntry[] | void>
 }
 
-export function markdownCollections(options: MarkdownCollectionsOptions): Plugin {
+export function virtualPageCollections(options: PageCollectionsOptions): Plugin {
   const { pages, transformCollection } = options
 
   if (options.collections && 'all' in options.collections) {
-    throw new Error('[vite-plugin-markdown-collections] "all" is a built-in collection name')
+    throw new Error('[vite-plugin-virtual-page-collections] "all" is a built-in collection name')
   }
 
   const collections: Record<string, CollectionFilter> = {
@@ -47,7 +47,7 @@ export function markdownCollections(options: MarkdownCollectionsOptions): Plugin
   const moduleIds = Object.keys(collections).map(name => RESOLVED_PREFIX + name)
 
   return {
-    name: 'local:vite-plugin-markdown-collections',
+    name: 'local:vite-plugin-virtual-page-collections',
     configureServer(server) {
       const unsubscribe = pages.onChange(() => {
         for (const environment of Object.values(server.environments)) {
@@ -69,7 +69,7 @@ export function markdownCollections(options: MarkdownCollectionsOptions): Plugin
       async handler(id) {
         const name = id.slice(RESOLVED_PREFIX.length)
         if (!Object.hasOwn(collections, name)) {
-          this.error(`[vite-plugin-markdown-collections] unknown collection "${name}"`)
+          this.error(`[vite-plugin-virtual-page-collections] unknown collection "${name}"`)
         }
 
         const records = await pages.getPages()
@@ -102,12 +102,12 @@ function createEntry({ file, path, meta, headings }: PageRecord): MarkdownEntry 
 
   const schema = schemas[layout]
   if (!schema) {
-    throw new Error(`[markdown] ${file}: unknown layout "${String(layout)}"`)
+    throw new Error(`[vite-plugin-virtual-page-collections] ${file}: unknown layout "${String(layout)}"`)
   }
 
   const parsed = v.safeParse(schema, meta)
   if (!parsed.success) {
-    throw new Error(`[markdown] ${file}: ${v.summarize(parsed.issues)}`)
+    throw new Error(`[vite-plugin-virtual-page-collections]] ${file}: ${v.summarize(parsed.issues)}`)
   }
 
   return { path, layout, frontmatter: parsed.output, headers: headings } as MarkdownEntry

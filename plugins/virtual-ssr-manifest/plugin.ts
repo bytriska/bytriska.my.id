@@ -2,14 +2,14 @@ import type { Plugin, ResolvedConfig } from 'vite'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const SSR_MANIFEST_MODULE_ID = 'virtual:ssr-manifest'
-const MODULE_ID_VIRTUAL_PREFIX = '\0'
+const MODULE_ID = 'virtual:ssr-manifest'
+const RESOLVED_MODULE_ID = `\0${MODULE_ID}`
 
 export interface SsrManifestOptions {
   filepath?: string
 }
 
-export function ssrManifest(options: SsrManifestOptions = {}): Plugin {
+export function virtualSsrManifest(options: SsrManifestOptions = {}): Plugin {
   let config: ResolvedConfig
 
   function resolveClientOutDir() {
@@ -22,22 +22,20 @@ export function ssrManifest(options: SsrManifestOptions = {}): Plugin {
     if (options.filepath) return options.filepath
 
     if (config.command === 'build')
-      return path.join(resolveClientOutDir(), '.vite', 'manifest.json')
+      return path.join(resolveClientOutDir(), '.vite', 'ssr-manifest.json')
   }
 
   return {
-    name: 'local:vite-plugin-ssr-manifest',
+    name: 'local:vite-plugin-virtual-ssr-manifest',
     configResolved(_config) {
       config = _config
     },
     resolveId: {
-      filter: { id: new RegExp(`^${SSR_MANIFEST_MODULE_ID}$`) },
-      handler(id) {
-        return MODULE_ID_VIRTUAL_PREFIX + id
-      },
+      filter: { id: new RegExp(`^${MODULE_ID}$`) },
+      handler: id => `\0${id}`,
     },
     load: {
-      filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX + SSR_MANIFEST_MODULE_ID}$`) },
+      filter: { id: new RegExp(`^${RESOLVED_MODULE_ID}$`) },
       async handler() {
         const filepath = resolveManifestFile()
         if (!filepath) return 'export default {}'

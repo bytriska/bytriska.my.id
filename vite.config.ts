@@ -1,16 +1,16 @@
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { defineConfig, mergeConfig } from 'vite'
-import { ssrIndexHtml } from './plugins/vite-plugin-ssr-index-html/index.ts'
-import { ssrManifest } from './plugins/vite-plugin-ssr-manifest/index.ts'
+import { virtualSsrManifest } from './plugins/virtual-ssr-manifest/index.ts'
 import baseConfig from './vite.config.base.ts'
+import { virtualIndexHtml } from './plugins/virtual-index-html/index.ts'
 
 const cloudflareConfig = defineConfig(() => ({
   plugins: [
     cloudflare({
       viteEnvironment: { name: 'ssr' },
     }),
-    ssrIndexHtml(),
-    ssrManifest(),
+    virtualIndexHtml(),
+    virtualSsrManifest(),
   ],
 }))
 

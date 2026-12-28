@@ -2,14 +2,14 @@ import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const SSR_INDEX_HTML_MODULE_ID = 'virtual:ssr-index-html'
-const MODULE_ID_VIRTUAL_PREFIX = '\0'
+const MODULE_ID = 'virtual:index-html'
+const RESOLVED_MODULE_ID = `\0${MODULE_ID}`
 
-export interface SsrIndexHtmlOptions {
+export interface IndexHtmlOptions {
   filepath?: string
 }
 
-export function ssrIndexHtml(options: SsrIndexHtmlOptions = {}): Plugin {
+export function virtualIndexHtml(options: IndexHtmlOptions = {}): Plugin {
   let config: ResolvedConfig
   let server: ViteDevServer | undefined
 
@@ -29,7 +29,7 @@ export function ssrIndexHtml(options: SsrIndexHtmlOptions = {}): Plugin {
   }
 
   return {
-    name: 'local:vite-plugin-ssr-index-html',
+    name: 'local:vite-plugin-virtual-index-html',
     configResolved(_config) {
       config = _config
     },
@@ -37,13 +37,11 @@ export function ssrIndexHtml(options: SsrIndexHtmlOptions = {}): Plugin {
       server = _server
     },
     resolveId: {
-      filter: { id: new RegExp(`^${SSR_INDEX_HTML_MODULE_ID}$`) },
-      handler(id) {
-        return MODULE_ID_VIRTUAL_PREFIX + id
-      },
+      filter: { id: new RegExp(`^${MODULE_ID}$`) },
+      handler: id => `\0${id}`,
     },
     load: {
-      filter: { id: new RegExp(`^${MODULE_ID_VIRTUAL_PREFIX + SSR_INDEX_HTML_MODULE_ID}$`) },
+      filter: { id: new RegExp(`^${RESOLVED_MODULE_ID}$`) },
       async handler() {
         if (this.environment.name !== 'ssr') return
 

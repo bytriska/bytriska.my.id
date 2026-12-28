@@ -1,11 +1,11 @@
-declare module 'virtual:markdown-collection/all' {
+declare module 'virtual:page-collections/all' {
   import type { MarkdownEntry } from '@/lib/contents/types'
 
   export const entries: MarkdownEntry[]
   export default entries
 }
 
-declare module 'virtual:ssr-index-html' {
+declare module 'virtual:index-html' {
   const html: string
   export default html
 }

@@ -7,7 +7,7 @@ import type {
   ShikiTransformer,
   ThemeRegistrationAny,
 } from 'shiki'
-import type { Awaitable } from './utils/types.ts'
+import type { Awaitable } from './utils.ts'
 import {
   transformerMetaHighlight,
   transformerNotationDiff,
@@ -16,7 +16,7 @@ import {
   transformerNotationHighlight,
 } from '@shikijs/transformers'
 import { createHighlighter } from 'shiki'
-import { parseFenceInfo } from './utils/parse.ts'
+import { parseFenceInfo } from './utils.ts'
 
 type Theme = ThemeRegistrationAny | BuiltinTheme
 

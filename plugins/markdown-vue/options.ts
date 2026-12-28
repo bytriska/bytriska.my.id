@@ -1,10 +1,7 @@
-import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
 import type { PageRegistry } from '../page-registry/registry.ts'
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
 
-export type CollectionFilter = (entry: MarkdownEntry) => boolean
-
-export interface MarkdownPluginOptions {
+export interface MarkdownVueOptions {
   /**
    * Shared page registry, fed by Vue Router
    */
@@ -22,12 +19,12 @@ export interface MarkdownPluginOptions {
   markdown?: Partial<MarkdownOptions>
 }
 
-export type ResolvedOptions = Required<Omit<MarkdownPluginOptions, 'markdown' | 'pages'>> & {
+export type ResolvedOptions = Required<Omit<MarkdownVueOptions, 'markdown' | 'pages'>> & {
   markdown: MarkdownOptions
-  pages?: MarkdownPluginOptions['pages']
+  pages?: MarkdownVueOptions['pages']
 }
 
-export function resolveOptions(options: MarkdownPluginOptions): ResolvedOptions {
+export function resolveOptions(options: MarkdownVueOptions): ResolvedOptions {
   const { markdown = {} } = options
 
   return {

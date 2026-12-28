@@ -1,5 +1,5 @@
 import { createHead } from '@unhead/vue/server'
-import template from 'virtual:ssr-index-html'
+import template from 'virtual:index-html'
 import { renderToString } from 'vue/server-renderer'
 import ogHandler from '@/api/og-handler'
 import { createApp } from '@/app'

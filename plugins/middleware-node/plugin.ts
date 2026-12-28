@@ -1,15 +1,15 @@
-import type { Connect, Plugin, PluginOption } from 'vite'
+import type { Connect, Plugin } from 'vite'
 import { createServerModuleRunner } from 'vite'
 
-export interface SsrMiddlewareOptions {
+export interface MiddlewareNodeOptions {
   entry: string
   preview?: string
   hmr?: false
 }
 
-export function ssrMiddleware(options: SsrMiddlewareOptions): PluginOption {
+export function middlewareNode(options: MiddlewareNodeOptions): Plugin {
   const plugin: Plugin = {
-    name: 'local:vite-plugin-ssr-middleware',
+    name: 'local:vite-plugin-middleware-node',
 
     configEnvironment(name, _config, _env) {
       if (name === 'ssr') {
@@ -51,5 +51,5 @@ export function ssrMiddleware(options: SsrMiddlewareOptions): PluginOption {
       }
     },
   }
-  return [plugin]
+  return plugin
 }
