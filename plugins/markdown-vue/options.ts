@@ -1,11 +1,11 @@
-import type { PageRegistry } from '../page-registry/registry.ts'
+import type { PageContext } from '../page-context/context.ts'
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
 
 export interface MarkdownVueOptions {
   /**
-   * Shared page registry, fed by Vue Router
+   * Shared page context, fed by Vue Router
    */
-  pages?: PageRegistry
+  pages?: PageContext
 
   /**
    * Apply layout wrapper to the rendered markdown.

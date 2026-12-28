@@ -3,8 +3,8 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
-import { vueReader } from './plugins/page-registry/readers/vue.ts'
-import { createPageRegistry } from './plugins/page-registry/registry.ts'
+import { vueReader } from './plugins/page-context/readers/vue.ts'
+import { createPageContext } from './plugins/page-context/context.ts'
 import { escapeVueProps, markdownVue } from './plugins/markdown-vue/index.ts'
 import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 
@@ -13,8 +13,8 @@ const VUE_SFC_RE = /\.vue$/
 
 // https://vite.dev/config/
 export default defineConfig(() => {
-  const registry = createPageRegistry()
-  registry.addReader(vueReader)
+  const pageCtx = createPageContext()
+  pageCtx.addReader(vueReader)
 
   return {
     appType: 'custom',
@@ -23,17 +23,17 @@ export default defineConfig(() => {
         routesFolder: 'src/pages',
         extensions: ['.vue', '.md'],
         dts: '.types/typed-router.d.ts',
-        beforeWriteFiles: registry.collect,
+        beforeWriteFiles: pageCtx.collect,
       }),
       markdownVue({
-        pages: registry,
+        pages: pageCtx,
         applyTemplate({ html, frontmatter, headers }) {
           const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers }})
           return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
         },
       }),
       virtualPageCollections({
-        pages: registry,
+        pages: pageCtx,
         transformCollection(name, entries) {
           if (name === 'all') {
             entries.push({

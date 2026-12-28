@@ -80,12 +80,12 @@ function toLiteral(input: any, file: string): unknown {
         node.properties.map((property: any) => {
           const key = property.type === 'ObjectProperty' ? getKey(property) : undefined
           if (key === undefined) {
-            throw new Error(`[page-registry] ${file}: definePage meta must use plain properties`)
+            throw new Error(`[page-context] ${file}: definePage meta must use plain properties`)
           }
           return [key, toLiteral(property.value, file)]
         })
       )
   }
 
-  throw new Error(`[page-registry] ${file}: definePage meta must only contain literal values`)
+  throw new Error(`[page-context] ${file}: definePage meta must only contain literal values`)
 }

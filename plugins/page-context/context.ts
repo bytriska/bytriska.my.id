@@ -5,7 +5,7 @@ const READY_TIMEOUT_MS = 10_000
 
 type Route = Omit<PageRecord, keyof PageContent> & { meta: PageMeta }
 
-export function createPageRegistry() {
+export function createPageContext() {
   const routes = new Map<string, Route>() // path -> route
   const readers: PageReader[] = []
   const listeners = new Set<() => void>()
@@ -33,7 +33,7 @@ export function createPageRegistry() {
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
-        reject(new Error('[page-registry] no pages, is `beforeWriteFiles: registry.collect` set?'))
+        reject(new Error('[page-context] no pages, is `beforeWriteFiles: pageContext.collect` set?'))
       }, READY_TIMEOUT_MS)
     })
 
@@ -95,4 +95,4 @@ export function createPageRegistry() {
   }
 }
 
-export type PageRegistry = ReturnType<typeof createPageRegistry>
+export type PageContext = ReturnType<typeof createPageContext>

@@ -1,8 +1,8 @@
 import type { Plugin } from 'vite'
 import type { Layout } from '../../src/lib/contents/schema.ts'
 import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
-import type { PageRegistry } from '../page-registry/registry.ts'
-import type { PageRecord } from '../page-registry/types.ts'
+import type { PageContext } from '../page-context/context.ts'
+import type { PageRecord } from '../page-context/types.ts'
 import * as v from 'valibot'
 import { schemas } from '../../src/lib/contents/schema.ts'
 
@@ -14,9 +14,9 @@ export type CollectionFilter = (entry: MarkdownEntry) => boolean
 
 export interface PageCollectionsOptions {
   /**
-   *  Shared page registry, fed by Vue Router
+   *  Shared page context, fed by Vue Router
    */
-  pages: PageRegistry
+  pages: PageContext
 
   /**
    * Custom collections, filtered from the built-in `all` collection.
