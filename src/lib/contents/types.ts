@@ -1,4 +1,4 @@
-import type { MetaOf, Layout } from './schema'
+import type { Layout, MetaOf } from './schema'
 
 export interface EntryBase {
   path: string

@@ -41,8 +41,8 @@ export function markdownVue(options: MarkdownVueOptions): Plugin & { api: Markdo
       async getMeta(file) {
         const source = await fs.promises.readFile(file, 'utf-8')
         return compiler.compile(source, file).getMeta()
-      }
-    }
+      },
+    },
   }
 
   return markdownVuePlugin

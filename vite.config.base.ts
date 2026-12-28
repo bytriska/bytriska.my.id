@@ -3,11 +3,11 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
-import { createVueReader } from './plugins/page-context/readers/vue.ts'
+import { markdownVue as createMarkdownVue, escapeVueProps } from './plugins/markdown-vue/index.ts'
 import { createPageContext } from './plugins/page-context/context.ts'
-import { escapeVueProps, markdownVue as createMarkdownVue } from './plugins/markdown-vue/index.ts'
-import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
+import { createVueReader } from './plugins/page-context/readers/vue.ts'
+import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/
@@ -16,7 +16,7 @@ const VUE_SFC_RE = /\.vue$/
 export default defineConfig(() => {
   const markdownVue = createMarkdownVue({
     applyTemplate({ html, frontmatter, headers }) {
-      const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers }})
+      const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers } })
       return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
     },
   })
@@ -51,7 +51,7 @@ export default defineConfig(() => {
                 author: 'Bot',
                 date: '2026-12-24',
                 tags: [],
-              }
+              },
             })
           }
         },

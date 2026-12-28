@@ -1,10 +1,10 @@
-import type { PageReader } from "../types";
+import type { PageReader } from '../types'
 
-export interface MarkdownReaderOptions{
+export interface MarkdownReaderOptions {
   getMeta: (file: string) => Promise<Record<string, unknown>>
 }
 
-export function createMarkdownReader({getMeta}: MarkdownReaderOptions): PageReader {
+export function createMarkdownReader({ getMeta }: MarkdownReaderOptions): PageReader {
   return {
     test: /\.md$/,
     async read(file) {

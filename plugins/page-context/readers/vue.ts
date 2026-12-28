@@ -2,7 +2,7 @@ import type { PageMeta, PageReader } from '../types.ts'
 import fs from 'node:fs'
 import { babelParse, parse } from 'vue/compiler-sfc'
 
-export function createVueReader(): PageReader { 
+export function createVueReader(): PageReader {
   return {
     test: /\.vue$/,
     async read(file) {

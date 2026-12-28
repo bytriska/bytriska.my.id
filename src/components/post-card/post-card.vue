@@ -33,8 +33,7 @@ const publishedAt = useTimeAgo(postMeta.value.date)
       <UserIcon aria-hidden="true" class="inline-block mr-1 -mt-px size-3.5" />{{
         postMeta.author
       }}
-      · {{ publishedAt
-      }}{{ postMeta.readingTime ? ` · ${postMeta.readingTime} min read` : '' }}
+      · {{ publishedAt }}{{ postMeta.readingTime ? ` · ${postMeta.readingTime} min read` : '' }}
     </div>
   </div>
 </template>
