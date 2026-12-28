@@ -2,9 +2,9 @@ import type { MarkdownOptions, MarkdownRenderer, RenderResult } from './markdown
 import type { ResolvedOptions } from './options.ts'
 import { createMarkdownRenderer } from './markdown.ts'
 
-export type MarkdownMeta = RenderResult['frontmatter']
+export type MarkdownFrontmatter = RenderResult['frontmatter']
 export interface CompileResult {
-  getMeta: () => Promise<MarkdownMeta>
+  getFrontmatter: () => Promise<MarkdownFrontmatter>
   toSfc: () => Promise<string>
 }
 
@@ -72,8 +72,8 @@ export function createMarkdownCompiler(options: ResolvedOptions): MarkdownCompil
   function compile(source: string, id: string): CompileResult {
     const renderResult = render(source, id)
     return {
-      getMeta: async () => (await renderResult).frontmatter,
-      toSfc: async () => assembleSfc(await renderResult, options.applyTemplate),
+      getFrontmatter: async () => renderResult.then(res => res.frontmatter),
+      toSfc: async () => renderResult.then(res => assembleSfc(res, options.applyTemplate)),
     }
   }
 

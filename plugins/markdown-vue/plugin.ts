@@ -1,12 +1,12 @@
 import type { Plugin } from 'vite'
-import type { MarkdownMeta } from './compiler.ts'
+import type { MarkdownFrontmatter } from './compiler.ts'
 import type { MarkdownVueOptions } from './options.ts'
 import fs from 'node:fs'
 import { createMarkdownCompiler } from './compiler.ts'
 import { resolveOptions } from './options.ts'
 
 export interface MarkdownVueApi {
-  getMeta: (file: string) => Promise<MarkdownMeta>
+  getFrontmatter: (file: string) => Promise<MarkdownFrontmatter>
 }
 
 const MARKDOWN_RE = /\.md$/
@@ -38,9 +38,9 @@ export function markdownVue(options: MarkdownVueOptions): Plugin & { api: Markdo
       return compiler.dispose()
     },
     api: {
-      async getMeta(file) {
+      async getFrontmatter(file) {
         const source = await fs.promises.readFile(file, 'utf-8')
-        return compiler.compile(source, file).getMeta()
+        return compiler.compile(source, file).getFrontmatter()
       },
     },
   }

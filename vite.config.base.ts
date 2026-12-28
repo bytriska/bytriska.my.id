@@ -23,7 +23,7 @@ export default defineConfig(() => {
 
   const pageCtx = createPageContext()
   pageCtx.addReader(createVueReader())
-  pageCtx.addReader(createMarkdownReader({ getMeta: markdownVue.api.getMeta }))
+  pageCtx.addReader(createMarkdownReader({ getFrontmatter: markdownVue.api.getFrontmatter }))
 
   return {
     appType: 'custom',
