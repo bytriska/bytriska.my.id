@@ -1,16 +1,38 @@
 import type { Plugin } from 'vite'
-import type { Layout } from '../../src/lib/contents/schema.ts'
-import type { MarkdownEntry } from '../../src/lib/contents/types.ts'
 import type { PageContext } from '../page-context/context.ts'
-import type { PageRecord } from '../page-context/types.ts'
+import type { StandardSchemaV1 } from './standard-schema.ts'
 import * as v from 'valibot'
-import { schemas } from '../../src/lib/contents/schema.ts'
 
 const MARKDOWN_RE = /\.md$/
 const PREFIX = 'virtual:page-collections/'
 const RESOLVED_PREFIX = `\0${PREFIX}`
 
-export type CollectionFilter = (entry: MarkdownEntry) => boolean
+const commonPageMeta = v.looseObject({
+  title: v.string(),
+  description: v.string(),
+  layout: v.string(),
+})
+
+async function validate(schema: StandardSchemaV1, input: unknown, file: string) {
+  const result = await schema['~standard'].validate(input)
+  if (result.issues) {
+    const issues = result.issues.map(issue => issue.message).join(',')
+    throw new Error(`[vite-plugin-virtual-page-collections]] ${file}: ${issues}`)
+  }
+  return result.value
+}
+
+export type PageMetaBase = v.InferOutput<typeof commonPageMeta>
+export interface PageEntry {
+  path: string
+  layout: PageMetaBase['layout']
+  meta: PageMetaBase
+}
+
+export interface CollectionOptions {
+  filter?: (entry: PageEntry) => boolean
+  schema?: StandardSchemaV1<unknown, Record<string, unknown>>
+}
 
 export interface PageCollectionsOptions {
   /**
@@ -20,17 +42,17 @@ export interface PageCollectionsOptions {
 
   /**
    * Custom collections, filtered from the built-in `all` collection.
-   * @example { post: entry => entry.path.startsWith('/posts/') }
+   * @example { post: { filter: entry => entry.path.startsWith('/posts/') } }
    */
-  collections?: Record<string, CollectionFilter>
+  collections?: Record<string, CollectionOptions>
 
   /**
    *  Transform a collection before it is emitted
    */
   transformCollection?: (
     name: string,
-    entries: MarkdownEntry[]
-  ) => MarkdownEntry[] | void | Promise<MarkdownEntry[] | void>
+    entries: PageEntry[]
+  ) => PageEntry[] | void | Promise<PageEntry[] | void>
 }
 
 export function virtualPageCollections(options: PageCollectionsOptions): Plugin {
@@ -40,9 +62,9 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
     throw new Error('[vite-plugin-virtual-page-collections] "all" is a built-in collection name')
   }
 
-  const collections: Record<string, CollectionFilter> = {
+  const collections: Record<string, CollectionOptions> = {
     ...options.collections,
-    all: () => true,
+    all: {},
   }
   const moduleIds = Object.keys(collections).map(name => RESOLVED_PREFIX + name)
 
@@ -72,15 +94,25 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
           this.error(`[vite-plugin-virtual-page-collections] unknown collection "${name}"`)
         }
 
+        const { filter = () => true, schema } = collections[name]
         const records = await pages.getPages()
-        const entries = records
-          .filter(page => MARKDOWN_RE.test(page.file))
-          .map(page => {
-            this.addWatchFile(page.file)
-            return createEntry(page)
-          })
+        const results = await Promise.all(
+          records
+            .filter(page => MARKDOWN_RE.test(page.file))
+            .map(async page => {
+              this.addWatchFile(page.file)
+              const meta = (await validate(commonPageMeta, page.meta, page.file)) as PageMetaBase
+              const entry = { path: page.path, layout: meta.layout, meta } as PageEntry
 
-        const filtered = entries.filter(collections[name]!)
+              if (!filter(entry)) return
+              if (!schema) return entry
+
+              const validMeta = (await validate(schema, meta, page.file)) as PageMetaBase
+              return { ...entry, layout: validMeta.layout, meta: validMeta }
+            })
+        )
+
+        const filtered = results.filter(entry => entry !== undefined)
         const transformed = (await transformCollection?.(name, filtered)) ?? filtered
         return `export default ${JSON.stringify(transformed)}`
       },
@@ -95,24 +127,4 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
       if (affected.length) return [...update.modules, ...affected]
     },
   }
-}
-
-function createEntry({ file, path, meta }: PageRecord): MarkdownEntry {
-  const layout = meta.layout as Layout
-
-  const schema = schemas[layout]
-  if (!schema) {
-    throw new Error(
-      `[vite-plugin-virtual-page-collections] ${file}: unknown layout "${String(layout)}"`
-    )
-  }
-
-  const parsed = v.safeParse(schema, meta)
-  if (!parsed.success) {
-    throw new Error(
-      `[vite-plugin-virtual-page-collections]] ${file}: ${v.summarize(parsed.issues)}`
-    )
-  }
-
-  return { path, layout, meta: parsed.output } as MarkdownEntry
 }
