@@ -19,9 +19,6 @@ export default defineConfig(() => {
       const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers } })
       return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
     },
-    transformFrontmatter(frontmatter) {
-      return {...frontmatter, greeting: 'Hello world'}
-    }
   })
 
   const pageCtx = createPageContext()
@@ -41,7 +38,6 @@ export default defineConfig(() => {
       virtualPageCollections({
         pages: pageCtx,
         transformCollection(name, entries) {
-          console.log(entries)
           if (name === 'all') {
             entries.push({
               path: '/',
