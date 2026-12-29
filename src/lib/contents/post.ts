@@ -1,14 +1,21 @@
-import type { Layout } from './schema'
-import type { EntryOf, PostEntry } from './types'
-import entries from 'virtual:page-collections/all'
+import * as v from 'valibot'
 
-export function isPostEntry(entry: EntryOf<Layout>): entry is PostEntry {
-  return entry.layout === 'post'
-}
+const dateSchema = v.pipe(
+  v.union([v.date(), v.pipe(v.string(), v.isoDate())]),
+  v.transform(value => new Date(value).toISOString())
+)
 
-export function getPosts() {
-  return entries
-    .filter(isPostEntry)
-    .filter(p => !p.meta.draft)
-    .sort((a, b) => b.meta.date.localeCompare(a.meta.date))
-}
+export const postSchema = v.looseObject({
+  layout: v.literal('post'),
+  title: v.pipe(v.string(), v.nonEmpty()),
+  description: v.pipe(v.string(), v.nonEmpty()),
+  slug: v.pipe(v.string(), v.nonEmpty()),
+  author: v.string(),
+  date: dateSchema,
+  publishedAt: v.optional(dateSchema),
+  category: v.optional(v.string()),
+  tags: v.optional(v.array(v.string()), []),
+  draft: v.optional(v.boolean(), false),
+})
+
+export type PostMeta = v.InferOutput<typeof postSchema>

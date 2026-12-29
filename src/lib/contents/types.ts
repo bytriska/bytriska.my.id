@@ -1,15 +1,11 @@
-import type { Layout, MetaOf } from './schema'
+export interface PageMeta {
+  title: string
+  description: string
+  [key: string]: unknown
+}
 
-export interface EntryBase {
+export interface PageEntry<Meta extends PageMeta = PageMeta> {
   path: string
+  layout: string
+  meta: Meta
 }
-
-export type EntryOf<L extends Layout> = EntryBase & {
-  layout: L
-  meta: MetaOf<L>
-}
-
-export type MarkdownEntry = { [L in Layout]: EntryOf<L> }[Layout]
-
-export type HomeEntry = EntryOf<'home'>
-export type PostEntry = EntryOf<'post'>
