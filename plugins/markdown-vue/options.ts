@@ -11,7 +11,10 @@ export interface MarkdownVueOptions {
   /**
    * Transform markdown frontmatter before it is emitted
    */
-  transformFrontmatter?: (frontmatter: RenderResult['frontmatter'], file: string) => Awaitable<RenderResult['frontmatter'] | void>
+  transformFrontmatter?: (
+    frontmatter: RenderResult['frontmatter'],
+    file: string
+  ) => Awaitable<RenderResult['frontmatter'] | void>
 
   /**
    * Configure markdown renderer
@@ -19,7 +22,9 @@ export interface MarkdownVueOptions {
   markdown?: Partial<MarkdownOptions>
 }
 
-export type ResolvedOptions = Required<Omit<MarkdownVueOptions, 'transformFrontmatter' | 'markdown'>> & {
+export type ResolvedOptions = Required<
+  Omit<MarkdownVueOptions, 'transformFrontmatter' | 'markdown'>
+> & {
   transformFrontmatter?: MarkdownVueOptions['transformFrontmatter']
   markdown: MarkdownOptions
 }

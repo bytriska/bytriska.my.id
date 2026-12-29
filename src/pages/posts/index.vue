@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import postEntries from 'virtual:page-collections/post'
 import { computed } from 'vue'
 import { HomeLayout } from '@/components/layouts/home'
 import { PostCard } from '@/components/post-card'
 import { CollectionTemplate } from '@/components/templates/collection'
-import postEntries from 'virtual:page-collections/post'
 
 definePage({ meta: { greeting: 'Hello' } })
 const meta = computed(() => ({
@@ -11,7 +11,6 @@ const meta = computed(() => ({
   description: 'A collection of all my posts.',
   draft: false,
 }))
-
 </script>
 
 <template>

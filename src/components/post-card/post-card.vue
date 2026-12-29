@@ -1,12 +1,13 @@
 <script lang="ts">
-import type { PostEntry } from '@/lib/contents/types'
+import type { PostMeta } from '@/lib/collections/post'
+import type { PageEntry } from '@/lib/collections/types'
 import { UserIcon } from '@lucide/vue'
 import { useTimeAgo } from '@vueuse/core'
 import { computed } from 'vue'
 import { Link } from '@/components/ui/link'
 
 export interface PostCardProps {
-  post: PostEntry
+  post: PageEntry<PostMeta>
 }
 </script>
 

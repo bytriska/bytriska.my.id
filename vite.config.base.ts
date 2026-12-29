@@ -8,7 +8,7 @@ import { createPageContext } from './plugins/page-context/context.ts'
 import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
 import { createVueReader } from './plugins/page-context/readers/vue.ts'
 import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
-import { postSchema } from './src/lib/contents/post.ts'
+import { postSchema } from './src/lib/collections/post.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/

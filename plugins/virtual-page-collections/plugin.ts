@@ -10,12 +10,12 @@ const RESOLVED_PREFIX = `\0${PREFIX}`
 const commonPageMeta = v.looseObject({
   title: v.string(),
   description: v.string(),
-  layout: v.string()
+  layout: v.string(),
 })
 
 async function validate(schema: StandardSchemaV1, input: unknown, file: string) {
   const result = await schema['~standard'].validate(input)
-  if(result.issues){
+  if (result.issues) {
     const issues = result.issues.map(issue => issue.message).join(',')
     throw new Error(`[vite-plugin-virtual-page-collections]] ${file}: ${issues}`)
   }
@@ -30,7 +30,7 @@ export interface PageEntry {
 }
 
 export interface CollectionOptions {
-  filter?: (entry: PageEntry) => boolean,
+  filter?: (entry: PageEntry) => boolean
   schema?: StandardSchemaV1<unknown, Record<string, unknown>>
 }
 
@@ -64,7 +64,7 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
 
   const collections: Record<string, CollectionOptions> = {
     ...options.collections,
-    all: {}
+    all: {},
   }
   const moduleIds = Object.keys(collections).map(name => RESOLVED_PREFIX + name)
 
@@ -94,7 +94,7 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
           this.error(`[vite-plugin-virtual-page-collections] unknown collection "${name}"`)
         }
 
-        const {filter = () => true, schema} = collections[name]
+        const { filter = () => true, schema } = collections[name]
         const records = await pages.getPages()
         const results = await Promise.all(
           records
@@ -102,13 +102,13 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
             .map(async page => {
               this.addWatchFile(page.file)
               const meta = (await validate(commonPageMeta, page.meta, page.file)) as PageMetaBase
-              const entry = {path: page.path, layout: meta.layout, meta} as PageEntry
+              const entry = { path: page.path, layout: meta.layout, meta } as PageEntry
 
-              if(!filter(entry)) return
-              if(!schema) return entry
+              if (!filter(entry)) return
+              if (!schema) return entry
 
               const validMeta = (await validate(schema, meta, page.file)) as PageMetaBase
-              return {...entry, layout: validMeta.layout, meta: validMeta}
+              return { ...entry, layout: validMeta.layout, meta: validMeta }
             })
         )
 
