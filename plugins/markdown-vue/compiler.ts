@@ -71,9 +71,16 @@ export function createMarkdownCompiler(options: ResolvedOptions): MarkdownCompil
 
   function compile(source: string, id: string): CompileResult {
     const renderResult = render(source, id)
+
+    async function applyTransform() {
+      const result = await renderResult
+      const frontmatter = await options.transformFrontmatter?.({ ...result.frontmatter }, id)
+      return frontmatter ? { ...result, frontmatter } : result
+    }
+
     return {
-      getFrontmatter: async () => renderResult.then(res => res.frontmatter),
-      toSfc: async () => renderResult.then(res => assembleSfc(res, options.applyTemplate)),
+      getFrontmatter: async () => applyTransform().then(res => res.frontmatter),
+      toSfc: async () => applyTransform().then(res => assembleSfc(res, options.applyTemplate)),
     }
   }
 

@@ -1,4 +1,5 @@
 import type { MarkdownOptions, RenderResult } from './markdown.ts'
+import type { Awaitable } from './utils.ts'
 
 export interface MarkdownVueOptions {
   /**
@@ -8,12 +9,18 @@ export interface MarkdownVueOptions {
   applyTemplate?: (result: RenderResult) => string
 
   /**
+   * Transform markdown frontmatter before it is emitted
+   */
+  transformFrontmatter?: (frontmatter: RenderResult['frontmatter'], file: string) => Awaitable<RenderResult['frontmatter'] | void>
+
+  /**
    * Configure markdown renderer
    */
   markdown?: Partial<MarkdownOptions>
 }
 
-export type ResolvedOptions = Required<Omit<MarkdownVueOptions, 'markdown'>> & {
+export type ResolvedOptions = Required<Omit<MarkdownVueOptions, 'transformFrontmatter' | 'markdown'>> & {
+  transformFrontmatter?: MarkdownVueOptions['transformFrontmatter']
   markdown: MarkdownOptions
 }
 
