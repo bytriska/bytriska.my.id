@@ -1,18 +1,18 @@
 import path from 'node:path'
 import { defineConfig, mergeConfig } from 'vite'
-import { ssrIndexHtml } from './plugins/vite-plugin-ssr-index-html/index.ts'
-import { ssrManifest } from './plugins/vite-plugin-ssr-manifest/index.ts'
-import { ssrMiddleware } from './plugins/vite-plugin-ssr-middleware/index.ts'
+import { middlewareNode } from './plugins/middleware-node/plugin.ts'
+import { virtualIndexHtml } from './plugins/virtual-index-html/index.ts'
+import { virtualSsrManifest } from './plugins/virtual-ssr-manifest/index.ts'
 import baseConfig from './vite.config.base.ts'
 
 const nodeConfig = defineConfig(() => ({
   plugins: [
-    ssrMiddleware({
+    middlewareNode({
       entry: '/src/adapters/node',
       preview: path.resolve('./dist/ssr/index.js'),
     }),
-    ssrIndexHtml(),
-    ssrManifest(),
+    virtualIndexHtml(),
+    virtualSsrManifest(),
   ],
 }))
 

@@ -1,12 +1,13 @@
 <script lang="ts">
-import type { PostEntry } from '@/lib/contents/types'
+import type { PostMeta } from '@/lib/collections/post'
+import type { PageEntry } from '@/lib/collections/types'
 import { UserIcon } from '@lucide/vue'
 import { useTimeAgo } from '@vueuse/core'
 import { computed } from 'vue'
 import { Link } from '@/components/ui/link'
 
 export interface PostCardProps {
-  post: PostEntry
+  post: PageEntry<PostMeta>
 }
 </script>
 
@@ -14,8 +15,8 @@ export interface PostCardProps {
 const props = defineProps<PostCardProps>()
 
 const postHref = computed(() => props.post.path)
-const postFrontmatter = computed(() => props.post.frontmatter)
-const publishedAt = useTimeAgo(postFrontmatter.value.date)
+const postMeta = computed(() => props.post.meta)
+const publishedAt = useTimeAgo(postMeta.value.date)
 </script>
 
 <template>
@@ -26,15 +27,14 @@ const publishedAt = useTimeAgo(postFrontmatter.value.date)
         block
         class="justify-start text-base text-foreground font-medium px-0 after:absolute after:inset-0"
       >
-        {{ postFrontmatter.title }}
+        {{ postMeta.title }}
       </Link>
     </h3>
     <div class="flex items-center text-ui-content-muted text-sm">
       <UserIcon aria-hidden="true" class="inline-block mr-1 -mt-px size-3.5" />{{
-        postFrontmatter.author
+        postMeta.author
       }}
-      · {{ publishedAt
-      }}{{ postFrontmatter.readingTime ? ` · ${postFrontmatter.readingTime} min read` : '' }}
+      · {{ publishedAt }}{{ postMeta.readingTime ? ` · ${postMeta.readingTime} min read` : '' }}
     </div>
   </div>
 </template>

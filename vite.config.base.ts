@@ -3,43 +3,53 @@ import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
-import { vueReader } from './plugins/page-registry/readers/vue.ts'
-import { createPageRegistry } from './plugins/page-registry/registry.ts'
-import { markdownCollections } from './plugins/vite-plugin-markdown-collections/index.ts'
-import { escapeVueProps, markdown } from './plugins/vite-plugin-markdown/index.ts'
+import { markdownVue as createMarkdownVue, escapeVueProps } from './plugins/markdown-vue/index.ts'
+import { createPageContext } from './plugins/page-context/context.ts'
+import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
+import { createVueReader } from './plugins/page-context/readers/vue.ts'
+import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
+import { postSchema } from './src/lib/collections/post.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/
 
 // https://vite.dev/config/
 export default defineConfig(() => {
-  const registry = createPageRegistry()
-  registry.addReader(vueReader)
+  const markdownVue = createMarkdownVue({
+    applyTemplate({ html, frontmatter, headers }) {
+      const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers } })
+      return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
+    },
+  })
+
+  const pageCtx = createPageContext()
+  pageCtx.addReader(createVueReader())
+  pageCtx.addReader(createMarkdownReader({ getFrontmatter: markdownVue.api.getFrontmatter }))
 
   return {
     appType: 'custom',
     plugins: [
+      markdownVue,
       vueRouter({
         routesFolder: 'src/pages',
         extensions: ['.vue', '.md'],
         dts: '.types/typed-router.d.ts',
-        beforeWriteFiles: registry.collect,
+        beforeWriteFiles: pageCtx.collect,
       }),
-      markdown({
-        pages: registry,
-        applyTemplate({ html, frontmatter, headers }) {
-          const json = escapeVueProps({ ...frontmatter, toc: headers })
-          return `<MarkdownWrapper :frontmatter="${json}">${html}</MarkdownWrapper>`
+      virtualPageCollections({
+        pages: pageCtx,
+        collections: {
+          post: {
+            filter: entry => entry.path.startsWith('/posts/'),
+            schema: postSchema,
+          },
         },
-      }),
-      markdownCollections({
-        pages: registry,
         transformCollection(name, entries) {
-          if (name === 'all') {
+          if (name === 'post') {
             entries.push({
               path: '/',
               layout: 'post',
-              frontmatter: {
+              meta: {
                 draft: false,
                 slug: '/',
                 title: 'Fake post title',
@@ -49,7 +59,6 @@ export default defineConfig(() => {
                 date: '2026-12-24',
                 tags: [],
               },
-              headers: [],
             })
           }
         },
@@ -72,7 +81,7 @@ export default defineConfig(() => {
       client: {
         build: {
           outDir: 'dist/client',
-          manifest: true,
+          ssrManifest: true,
           minify: true,
         },
       },
