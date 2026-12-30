@@ -36,7 +36,7 @@ export interface CollectionOptions {
 
 export interface PageCollectionsOptions {
   /**
-   *  Shared page context, fed by Vue Router
+   * Shared page context, fed by Vue Router
    */
   pages: PageContext
 
@@ -47,7 +47,7 @@ export interface PageCollectionsOptions {
   collections?: Record<string, CollectionOptions>
 
   /**
-   *  Transform a collection before it is emitted
+   * Transform a collection before it is emitted
    */
   transformCollection?: (
     name: string,
