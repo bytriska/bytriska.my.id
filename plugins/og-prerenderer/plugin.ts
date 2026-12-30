@@ -31,7 +31,9 @@ export function ogPrerenderer(options: OgPrerendererOptions): Plugin {
     const hash = createHash('sha256')
       .update(JSON.stringify([markup, resolved.size]))
       .digest('hex')
-    const file = path.join(cacheDir, `${hash}.webp`)
+      .slice(0, 16)
+    const name = page.path.replace(/^\/|\/$/g, '').replace(/[/:]/g, '-') || 'index'
+    const file = path.join(cacheDir, `${name}.${hash}.webp`)
 
     try {
       return { file, data: await fs.promises.readFile(file) }
