@@ -46,7 +46,7 @@ export function ogPrerenderer(options: OgPrerendererOptions): Plugin {
   }
 
   async function pruneCache(used: Set<string>) {
-    const entries = await fs.promises.readDir(cacheDir).catch(() => [])
+    const entries = await fs.promises.readdir(cacheDir).catch(() => [])
     const staleEntries = entries
       .filter(entry => entry.endsWith('.webp'))
       .map(entry => path.join(cacheDir, entry))
@@ -83,9 +83,9 @@ export function ogPrerenderer(options: OgPrerendererOptions): Plugin {
     },
     configureServer(server) {
       const handler: Connect.NextHandleFunction = async (req, res, next) => {
-        const url = req.url.split('?')[0]
+        const url = req.url?.split('?')[0]
 
-        if (!url.startsWith(`${basePath}og/`)) return next()
+        if (!url || !url.startsWith(`${basePath}og/`)) return next()
 
         try {
           const page = (await getPages()).find(p => ogImagePath(p.path, basePath) === url)

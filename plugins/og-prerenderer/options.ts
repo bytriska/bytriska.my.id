@@ -8,8 +8,8 @@ export interface OgFallbackOptions {
 }
 
 export interface OgSizeOptions {
-  width: string
-  height: string
+  width: number
+  height: number
 }
 
 export interface OgPrerendererOptions {
@@ -48,7 +48,7 @@ export type ResolvedOptions = Required<OgPrerendererOptions>
 export function resolveOptions(options: OgPrerendererOptions): ResolvedOptions {
   return {
     ...options,
-    size: { ...(options.size ?? {}), width: '1200', height: '630' },
+    size: { ...(options.size ?? {}), width: 1200, height: 630 },
     cacheDir: options.cacheDir ?? 'node_modules/.cache/og-prerenderer',
     template: defaultTemplate,
   }

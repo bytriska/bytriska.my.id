@@ -12,10 +12,11 @@ export function escapeHtml(str: string) {
 }
 
 export function html(strings: TemplateStringsArray, ...values: string[]) {
-  return String.raw(
-    { raw: strings },
-    values.map(v => escapeHtml(v))
+  const raw = strings.raw.map(part =>
+    part.replace(/>[^\S\n]*\n\s*/g, '>').replace(/\s*\n[^\S\n]*</g, '<')
   )
+
+  return String.raw({ raw }, ...values.map(v => escapeHtml(v)))
 }
 
 export function ogImagePath(path: string, base: string = '/') {
