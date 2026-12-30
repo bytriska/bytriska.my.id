@@ -14,8 +14,8 @@ export function ogPrerenderer(options: OgPrerendererOptions): Plugin {
   let cacheDir = path.resolve(resolved.cacheDir)
   let basePath = '/'
 
-  async function getPages() {
-    return resolved.pages.getPages().then(res => res.filter(p => !p.dynamic || !p.meta.draft))
+  async function getOgPages() {
+    return resolved.pages.getPages().then(res => res.filter(p => !p.dynamic && !p.meta.draft))
   }
 
   async function createOgImage(page: PageRecord) {
@@ -68,7 +68,7 @@ export function ogPrerenderer(options: OgPrerendererOptions): Plugin {
       const used = new Set<string>()
 
       await Promise.all(
-        (await getPages()).map(async page => {
+        (await getOgPages()).map(async page => {
           const result = await createOgImage(page)
           used.add(result.file)
           this.emitFile({
@@ -88,7 +88,7 @@ export function ogPrerenderer(options: OgPrerendererOptions): Plugin {
         if (!url || !url.startsWith(`${basePath}og/`)) return next()
 
         try {
-          const page = (await getPages()).find(p => ogImagePath(p.path, basePath) === url)
+          const page = (await getOgPages()).find(p => ogImagePath(p.path, basePath) === url)
           if (!page) return next()
 
           const result = await createOgImage(page)
