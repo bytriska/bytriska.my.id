@@ -25,7 +25,7 @@ export interface OgPrerendererOptions {
 
   /**
    * Custom size of og image
-   * 
+   *
    * @default
    * { width: '1200', height: '630' }
    */
@@ -33,7 +33,7 @@ export interface OgPrerendererOptions {
 
   /**
    * Directory for cached images, use it for this plugin only
-   * 
+   *
    * @default 'node_modules/.cache/og-prerenderer'
    */
   cacheDir?: string
@@ -50,6 +50,6 @@ export function resolveOptions(options: OgPrerendererOptions): ResolvedOptions {
     ...options,
     size: { ...(options.size ?? {}), width: '1200', height: '630' },
     cacheDir: options.cacheDir ?? 'node_modules/.cache/og-prerenderer',
-    template: defaultTemplate
+    template: defaultTemplate,
   }
 }

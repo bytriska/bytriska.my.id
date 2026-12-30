@@ -4,12 +4,12 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
 import { markdownVue as createMarkdownVue, escapeVueProps } from './plugins/markdown-vue/index.ts'
+import { ogPrerenderer } from './plugins/og-prerenderer/plugin.ts'
 import { createPageContext } from './plugins/page-context/context.ts'
 import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
 import { createVueReader } from './plugins/page-context/readers/vue.ts'
 import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 import { postSchema } from './src/lib/collections/post.ts'
-import { ogPrerenderer } from './plugins/og-prerenderer/plugin.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/
@@ -68,8 +68,9 @@ export default defineConfig(() => {
         pages: pageCtx,
         fallback: {
           title: 'Triska Mahfud Khoiri',
-          description: 'Welcome to my personal blog where I share insights, tutorials, and stories about web development'
-        }
+          description:
+            'Welcome to my personal blog where I share insights, tutorials, and stories about web development',
+        },
       }),
       vue({ include: [VUE_SFC_RE, MARKDOWN_RE] }),
       tailwindcss(),

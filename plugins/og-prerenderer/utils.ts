@@ -12,7 +12,10 @@ export function escapeHtml(str: string) {
 }
 
 export function html(strings: TemplateStringsArray, ...values: string[]) {
-  return String.raw({raw: strings}, values.map(v => escapeHtml(v)))
+  return String.raw(
+    { raw: strings },
+    values.map(v => escapeHtml(v))
+  )
 }
 
 export function ogImagePath(path: string, base: string = '/') {
