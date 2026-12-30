@@ -4,6 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
 import { markdownVue as createMarkdownVue, escapeVueProps } from './plugins/markdown-vue/index.ts'
+import { ogPrerenderer } from './plugins/og-prerenderer/plugin.ts'
 import { createPageContext } from './plugins/page-context/context.ts'
 import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
 import { createVueReader } from './plugins/page-context/readers/vue.ts'
@@ -61,6 +62,14 @@ export default defineConfig(() => {
               },
             })
           }
+        },
+      }),
+      ogPrerenderer({
+        pages: pageCtx,
+        fallback: {
+          title: 'Triska Mahfud Khoiri',
+          description:
+            'Welcome to my personal blog where I share insights, tutorials, and stories about web development',
         },
       }),
       vue({ include: [VUE_SFC_RE, MARKDOWN_RE] }),
