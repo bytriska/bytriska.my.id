@@ -23,8 +23,8 @@ export function ogPrerenderer(options: OgPrerendererOptions): Plugin {
       ...page,
       meta: {
         ...page.meta,
-        title: page.meta.title ?? resolved.fallback.title,
-        description: page.meta.description ?? resolved.fallback.description,
+        title: page.meta.title || resolved.fallback.title,
+        description: page.meta.description || resolved.fallback.description,
       },
     })
 
