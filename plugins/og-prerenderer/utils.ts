@@ -16,7 +16,7 @@ export function html(strings: TemplateStringsArray, ...values: string[]) {
     part.replace(/>[^\S\n]*\n\s*/g, '>').replace(/\s*\n[^\S\n]*</g, '<')
   )
 
-  return String.raw({ raw }, ...values.map(v => escapeHtml(v)))
+  return String.raw({ raw }, ...values.map(v => escapeHtml(String(v))))
 }
 
 export function ogImagePath(path: string, base: string = '/') {
