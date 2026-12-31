@@ -1,3 +1,4 @@
+import type { Link } from '@unhead/vue/types'
 import { createHead, transformHtmlTemplate } from '@unhead/vue/server'
 import template from 'virtual:index-html'
 import manifest from 'virtual:ssr-manifest'
@@ -56,8 +57,9 @@ function preloadLinks(modules: Set<string> = new Set()) {
   return [...files]
     .filter(file => !template.includes(file))
     .flatMap(file => {
-      if (file.endsWith('.js')) return [{ rel: 'modulepreload' as const, href: file, crossorigin: '' }]
-      if (file.endsWith('.css')) return [{ rel: 'stylesheet' as const, href: file }]
+      if (file.endsWith('.js'))
+        return [{ rel: 'modulepreload', href: file, crossorigin: '' }] as Link[]
+      if (file.endsWith('.css')) return [{ rel: 'stylesheet', href: file }] as Link[]
       return []
     })
 }
