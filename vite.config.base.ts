@@ -5,16 +5,15 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
 import { markdownVue as createMarkdownVue, escapeVueProps } from './plugins/markdown-vue/index.ts'
-import { ogPrerenderer } from './plugins/og-prerenderer/plugin.ts'
+import { ogPrerenderer } from './plugins/og-prerenderer/index.ts'
 import { createPageContext } from './plugins/page-context/context.ts'
 import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
 import { createVueReader } from './plugins/page-context/readers/vue.ts'
 import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 import { postSchema } from './src/lib/collections/post.ts'
-import { pagePrerenderer } from './plugins/page-prerenderer/plugin.ts'
-
-const MARKDOWN_RE = /\.md$/
-const VUE_SFC_RE = /\.vue$/
+import { pagePrerenderer } from './plugins/page-prerenderer/index.ts'
+import { virtualIndexHtml } from './plugins/virtual-index-html/index.ts'
+import { virtualSsrManifest } from './plugins/virtual-ssr-manifest/index.ts'
 
 // https://vite.dev/config/
 export default defineConfig(() => {
@@ -60,7 +59,9 @@ export default defineConfig(() => {
         fallback: fallbackMeta,
       }),
       pagePrerenderer({ pages: pageCtx }),
-      vue({ include: [VUE_SFC_RE, MARKDOWN_RE] }),
+      virtualIndexHtml(),
+      virtualSsrManifest(),
+      vue({ include: [/\.vue$/, /\.md$/] }),
       tailwindcss(),
     ],
     resolve: {
