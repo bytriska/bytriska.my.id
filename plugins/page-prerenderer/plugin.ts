@@ -11,9 +11,12 @@ export interface PagePrerendererOptions {
   pages: PageContext
 }
 
-type Handler = (request: Request) => Response | Promise<Response>
+type Awaitable<T> = T | Promise<T>
+export interface PrerenderableEntry {
+  prerenderEntry: (request: Request) => Awaitable<Response>
+}
 
-export function pagePrerenderer({ pages }: PagePrerendererOptions): Plugin {
+export function pagePrerenderer(options: PagePrerendererOptions): Plugin {
   let entry: string | undefined
 
   return {
@@ -25,22 +28,20 @@ export function pagePrerenderer({ pages }: PagePrerendererOptions): Plugin {
     },
     async closeBundle(error) {
       if (error) return
-      if (!entry) this.error('[page-prerenderer] no server entry found')
+      if (!entry) throw this.error('[page-prerenderer] no server entry found')
 
-      const { root, build, base } = this.environment.config
-      const { environments } = this.environment.getTopLevelConfig()
-      const clientDir = path.resolve(root, environments.client!.build.outDir)
-      const server = await import(pathToFileURL(path.resolve(root, build.outDir, entry)).href)
+      const config = this.environment.getTopLevelConfig()
+      const clientDir = path.resolve(this.environment.root, config.environments.client!.build.outDir)
+      const serverEntry = path.resolve(this.environment.root, this.environmentbuild.outDir, entry)
+      const server = await import(pathToFileURL(serverEntry).href) as Partial<PrerenderableEntry>
 
-      // Node entry exports `handler`, the Worker entry default-exports `{ fetch }`
-      const handler: Handler | undefined = server.handler ?? server.default?.fetch
-      if (!handler) this.error('[page-prerenderer] server entry has no request handler')
+      if (!server.prerenderEntry) throw this.error('[page-prerenderer] server entry does not support prerender, make sure to export `prerenderEntry` on the server entry')
 
-      for (const page of await pages.getPages()) {
+      for (const page of await options.pages.getPages()) {
         if (page.dynamic || page.meta.draft) continue
 
-        const url = new URL(base.replace(/\/$/, '') + page.path, 'http://example.com')
-        const response = await handler(new Request(url, { headers: { accept: 'text/html' } }))
+        const url = new URL(this.environment.base.replace(/\/$/, '').concat(page.path), 'http://example.com')
+        const response = await server.prerenderEntry(new Request(url, { headers: { accept: 'text/html' } }))
         if (!response.ok) {
           this.error(`[page-prerenderer] ${page.path} returned ${response.status}`)
         }
