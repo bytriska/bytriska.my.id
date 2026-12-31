@@ -32,7 +32,7 @@ export function pagePrerenderer(options: PagePrerendererOptions): Plugin {
 
       const config = this.environment.getTopLevelConfig()
       const clientDir = path.resolve(this.environment.root, config.environments.client!.build.outDir)
-      const serverEntry = path.resolve(this.environment.root, this.environmentbuild.outDir, entry)
+      const serverEntry = path.resolve(this.environment.root, this.environment.build.outDir, entry)
       const server = await import(pathToFileURL(serverEntry).href) as Partial<PrerenderableEntry>
 
       if (!server.prerenderEntry) throw this.error('[page-prerenderer] server entry does not support prerender, make sure to export `prerenderEntry` on the server entry')
