@@ -11,6 +11,7 @@ import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts
 import { createVueReader } from './plugins/page-context/readers/vue.ts'
 import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 import { postSchema } from './src/lib/collections/post.ts'
+import { pagePrerenderer } from './plugins/page-prerenderer/plugin.ts'
 
 const MARKDOWN_RE = /\.md$/
 const VUE_SFC_RE = /\.vue$/
@@ -58,6 +59,7 @@ export default defineConfig(() => {
         pages: pageCtx,
         fallback: fallbackMeta,
       }),
+      pagePrerenderer({ pages: pageCtx }),
       vue({ include: [VUE_SFC_RE, MARKDOWN_RE] }),
       tailwindcss(),
     ],

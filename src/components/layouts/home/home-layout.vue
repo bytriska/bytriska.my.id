@@ -9,7 +9,6 @@ import { GithubIcon } from '@/components/social-icons'
 import { Button } from '@/components/ui/button'
 import { CollapsibleContent, CollapsibleRoot } from '@/components/ui/collapsible'
 import { Link } from '@/components/ui/link'
-import { useSeo } from '@/composables/seo'
 import { mainNavigationList } from '../shared'
 
 export interface HomeLayoutProps {
@@ -25,8 +24,6 @@ export interface HomeLayoutSlots {
 <script setup lang="ts">
 const props = defineProps<HomeLayoutProps>()
 defineSlots<HomeLayoutSlots>()
-
-useSeo(props.meta)
 
 const headerDrawer = useTemplateRef('header-drawer')
 const drawerTrigger = useTemplateRef('header-navbar__drawer-trigger')
