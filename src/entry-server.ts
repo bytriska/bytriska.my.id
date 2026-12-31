@@ -1,43 +1,65 @@
-import { createHead } from '@unhead/vue/server'
+import type { Link } from '@unhead/vue/types'
+import { createHead, transformHtmlTemplate } from '@unhead/vue/server'
 import template from 'virtual:index-html'
+import manifest from 'virtual:ssr-manifest'
 import { renderToString } from 'vue/server-renderer'
-import ogHandler from '@/api/og-handler'
 import { createApp } from '@/app'
-import { isOgRequest, isSsrRequest } from '@/lib/request'
+import { isSsrRequest } from '@/lib/request'
 import { createRouter } from '@/router'
+
+export const ssrFixThemeScript = `(function () {
+  try {
+    var theme = localStorage.getItem('vueuse-color-scheme') || 'auto';
+    if (theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+    }
+  } catch (e) {}
+})()`
 
 export async function handler(req: Request) {
   if (!isSsrRequest(req)) return new Response('Not found', { status: 404 })
 
-  if (isOgRequest(req)) return ogHandler(req)
-  return ssrHandler(req)
-}
-
-async function ssrHandler(req: Request) {
   const url = new URL(req.url)
-  const href = url.href.slice(url.origin.length)
-
-  /** init router */
   const router = createRouter()
-
-  /** init unhead */
   const head = createHead()
-
-  /** init app */
   const app = createApp()
   app.use(head)
   app.use(router)
 
-  /** render ssr page */
-  const ctx = {}
-  await router.push(href)
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '')
+  await router.push(url.pathname.slice(base.length) + url.search)
   await router.isReady()
 
-  const ssrPage = await renderToString(app, ctx)
+  const context: { modules?: Set<string> } = {}
+  const body = await renderToString(app, context)
 
-  let html: string
-  html = template.replace('<!-- ssr-outlet -->', ssrPage)
-  html = html.replace('</head>', ['</head>'].join(''))
+  head.push({
+    script: [{ key: 'theme', innerHTML: ssrFixThemeScript, tagPriority: 'critical' }],
+    link: preloadLinks(context.modules),
+  })
 
-  return new Response(html, { headers: { 'content-type': 'text/html' } })
+  const html = await transformHtmlTemplate(
+    head,
+    template.replace('<!-- ssr-outlet -->', () => body)
+  )
+
+  return new Response(html, {
+    status: router.currentRoute.value.matched.length ? 200 : 404,
+    headers: { 'content-type': 'text/html; charset=utf-8' },
+  })
+}
+
+function preloadLinks(modules: Set<string> = new Set()) {
+  const files = new Set([...modules].flatMap(id => manifest[id] ?? []))
+
+  return [...files]
+    .filter(file => !template.includes(file))
+    .flatMap(file => {
+      if (file.endsWith('.js'))
+        return [{ rel: 'modulepreload', href: file, crossorigin: '' }] as Link[]
+      if (file.endsWith('.css')) return [{ rel: 'stylesheet', href: file }] as Link[]
+      return []
+    })
 }

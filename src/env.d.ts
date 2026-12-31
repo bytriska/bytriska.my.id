@@ -19,6 +19,6 @@ declare module 'virtual:index-html' {
 }
 
 declare module 'virtual:ssr-manifest' {
-  const manifest: Record<string, string>
+  const manifest: Record<string, string[]>
   export default manifest
 }

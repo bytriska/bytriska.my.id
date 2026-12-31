@@ -10,7 +10,6 @@ import { TocTree } from '@/components/toc-tree'
 import { Button } from '@/components/ui/button'
 import { CollapsibleContent, CollapsibleRoot } from '@/components/ui/collapsible'
 import { Link } from '@/components/ui/link'
-import { useSeo } from '@/composables/seo'
 import { mainNavigationList } from '../shared'
 
 export interface PostLayoutProps {
@@ -26,10 +25,8 @@ type DrawerId = 'nav' | 'toc'
 </script>
 
 <script setup lang="ts">
-const props = defineProps<PostLayoutProps>()
+defineProps<PostLayoutProps>()
 defineSlots<PostLayoutSlots>()
-
-useSeo(props.meta)
 
 const headerDrawer = useTemplateRef('header-drawer')
 const drawerTriggerNav = useTemplateRef('header-navbar__drawer-trigger-nav')

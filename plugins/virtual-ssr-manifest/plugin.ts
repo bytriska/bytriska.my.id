@@ -44,7 +44,7 @@ export function virtualSsrManifest(options: SsrManifestOptions = {}): Plugin {
           throw new Error(`Cannot find manifest file at ${filepath}`)
 
         const manifest = await fs.promises.readFile(filepath, { encoding: 'utf8' })
-        return `export default ${JSON.stringify(manifest)}`
+        return `export default ${manifest}`
       },
     },
     async writeBundle() {

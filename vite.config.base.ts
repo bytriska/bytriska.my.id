@@ -1,18 +1,19 @@
 import path from 'node:path'
+import process from 'node:process'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import vueRouter from 'vue-router/vite'
 import { markdownVue as createMarkdownVue, escapeVueProps } from './plugins/markdown-vue/index.ts'
-import { ogPrerenderer } from './plugins/og-prerenderer/plugin.ts'
+import { ogPrerenderer } from './plugins/og-prerenderer/index.ts'
 import { createPageContext } from './plugins/page-context/context.ts'
 import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
 import { createVueReader } from './plugins/page-context/readers/vue.ts'
+import { pagePrerenderer } from './plugins/page-prerenderer/index.ts'
+import { virtualIndexHtml } from './plugins/virtual-index-html/index.ts'
 import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
+import { virtualSsrManifest } from './plugins/virtual-ssr-manifest/index.ts'
 import { postSchema } from './src/lib/collections/post.ts'
-
-const MARKDOWN_RE = /\.md$/
-const VUE_SFC_RE = /\.vue$/
 
 // https://vite.dev/config/
 export default defineConfig(() => {
@@ -27,6 +28,12 @@ export default defineConfig(() => {
   pageCtx.addReader(createVueReader())
   pageCtx.addReader(createMarkdownReader({ getFrontmatter: markdownVue.api.getFrontmatter }))
 
+  const fallbackMeta = {
+    title: 'Triska Mahfud Khoiri',
+    description:
+      'Welcome to my personal blog where I share insights, tutorials, and stories about web development',
+  }
+
   return {
     appType: 'custom',
     plugins: [
@@ -39,40 +46,23 @@ export default defineConfig(() => {
       }),
       virtualPageCollections({
         pages: pageCtx,
+        fallback: fallbackMeta,
+        siteUrl: process.env.SITE_URL || 'https://bytriska.my.id',
         collections: {
           post: {
             filter: entry => entry.path.startsWith('/posts/'),
             schema: postSchema,
           },
         },
-        transformCollection(name, entries) {
-          if (name === 'post') {
-            entries.push({
-              path: '/',
-              layout: 'post',
-              meta: {
-                draft: false,
-                slug: '/',
-                title: 'Fake post title',
-                description: 'This post added from config',
-                layout: 'post',
-                author: 'Bot',
-                date: '2026-12-24',
-                tags: [],
-              },
-            })
-          }
-        },
       }),
       ogPrerenderer({
         pages: pageCtx,
-        fallback: {
-          title: 'Triska Mahfud Khoiri',
-          description:
-            'Welcome to my personal blog where I share insights, tutorials, and stories about web development',
-        },
+        fallback: fallbackMeta,
       }),
-      vue({ include: [VUE_SFC_RE, MARKDOWN_RE] }),
+      pagePrerenderer({ pages: pageCtx }),
+      virtualIndexHtml(),
+      virtualSsrManifest(),
+      vue({ include: [/\.vue$/, /\.md$/] }),
       tailwindcss(),
     ],
     resolve: {

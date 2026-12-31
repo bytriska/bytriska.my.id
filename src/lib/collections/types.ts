@@ -1,6 +1,9 @@
 export interface PageMeta {
   title: string
   description: string
+  url: string
+  type: 'website' | 'article'
+  ogImage?: string
   [key: string]: unknown
 }
 
