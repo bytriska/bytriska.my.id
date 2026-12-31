@@ -9,11 +9,11 @@ import { ogPrerenderer } from './plugins/og-prerenderer/index.ts'
 import { createPageContext } from './plugins/page-context/context.ts'
 import { createMarkdownReader } from './plugins/page-context/readers/markdown.ts'
 import { createVueReader } from './plugins/page-context/readers/vue.ts'
-import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
-import { postSchema } from './src/lib/collections/post.ts'
 import { pagePrerenderer } from './plugins/page-prerenderer/index.ts'
 import { virtualIndexHtml } from './plugins/virtual-index-html/index.ts'
+import { virtualPageCollections } from './plugins/virtual-page-collections/index.ts'
 import { virtualSsrManifest } from './plugins/virtual-ssr-manifest/index.ts'
+import { postSchema } from './src/lib/collections/post.ts'
 
 // https://vite.dev/config/
 export default defineConfig(() => {
@@ -30,7 +30,8 @@ export default defineConfig(() => {
 
   const fallbackMeta = {
     title: 'Triska Mahfud Khoiri',
-    description: 'Welcome to my personal blog where I share insights, tutorials, and stories about web development',
+    description:
+      'Welcome to my personal blog where I share insights, tutorials, and stories about web development',
   }
 
   return {
@@ -52,7 +53,7 @@ export default defineConfig(() => {
             filter: entry => entry.path.startsWith('/posts/'),
             schema: postSchema,
           },
-        }
+        },
       }),
       ogPrerenderer({
         pages: pageCtx,

@@ -22,7 +22,7 @@ export interface HomeLayoutSlots {
 </script>
 
 <script setup lang="ts">
-const props = defineProps<HomeLayoutProps>()
+defineProps<HomeLayoutProps>()
 defineSlots<HomeLayoutSlots>()
 
 const headerDrawer = useTemplateRef('header-drawer')

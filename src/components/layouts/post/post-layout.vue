@@ -25,7 +25,7 @@ type DrawerId = 'nav' | 'toc'
 </script>
 
 <script setup lang="ts">
-const props = defineProps<PostLayoutProps>()
+defineProps<PostLayoutProps>()
 defineSlots<PostLayoutSlots>()
 
 const headerDrawer = useTemplateRef('header-drawer')

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { usePageSeo } from "@/composables/use-page-seo"
+import { usePageSeo } from '@/composables/use-page-seo'
 </script>
 
 <script setup lang="ts">

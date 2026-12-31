@@ -39,10 +39,11 @@ export function pagePrerenderer(options: PagePrerendererOptions): Plugin {
       )
       const server = (await import(pathToFileURL(serverEntry).href)) as Partial<PrerenderableEntry>
 
-      if (!server.prerenderEntry)
+      if (!server.prerenderEntry) {
         throw this.error(
           '[page-prerenderer] server entry does not support prerender, make sure to export `prerenderEntry` on the server entry'
         )
+      }
 
       for (const page of await options.pages.getPages()) {
         if (page.dynamic || page.meta.draft) continue
