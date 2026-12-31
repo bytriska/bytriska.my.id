@@ -1,7 +1,9 @@
 import type { Plugin } from 'vite'
 import type { PageContext } from '../page-context/context.ts'
+import type { PageRecord } from '../page-context/types.ts'
 import type { StandardSchemaV1 } from './standard-schema.ts'
 import * as v from 'valibot'
+import { ogImagePath } from '../og-prerenderer/index.ts'
 
 const MARKDOWN_RE = /\.md$/
 const PREFIX = 'virtual:page-collections/'
@@ -16,17 +18,23 @@ const commonPageMeta = v.looseObject({
 async function validate(schema: StandardSchemaV1, input: unknown, file: string) {
   const result = await schema['~standard'].validate(input)
   if (result.issues) {
-    const issues = result.issues.map(issue => issue.message).join(',')
-    throw new Error(`[vite-plugin-virtual-page-collections]] ${file}: ${issues}`)
+    const issues = result.issues.map(issue => issue.message).join(', ')
+    throw new Error(`[vite-plugin-virtual-page-collections] ${file}: ${issues}`)
   }
   return result.value
+}
+
+export interface SeoMeta {
+  url: string
+  type: 'website' | 'article'
+  ogImage?: string
 }
 
 export type PageMetaBase = v.InferOutput<typeof commonPageMeta>
 export interface PageEntry {
   path: string
   layout: PageMetaBase['layout']
-  meta: PageMetaBase
+  meta: PageMetaBase & SeoMeta
 }
 
 export interface CollectionOptions {
@@ -39,6 +47,16 @@ export interface PageCollectionsOptions {
    * Shared page context, fed by Vue Router
    */
   pages: PageContext
+
+  /**
+   * Public origin, used for `meta.url` and `meta.ogImage`
+   */
+  siteUrl: string
+
+  /**
+   * Used as a fallback values for pages without a title or description
+   */
+  fallback: { title: string; description: string }
 
   /**
    * Custom collections, filtered from the built-in `all` collection.
@@ -56,7 +74,7 @@ export interface PageCollectionsOptions {
 }
 
 export function virtualPageCollections(options: PageCollectionsOptions): Plugin {
-  const { pages, transformCollection } = options
+  let base = '/'
 
   if (options.collections && 'all' in options.collections) {
     throw new Error('[vite-plugin-virtual-page-collections] "all" is a built-in collection name')
@@ -68,10 +86,41 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
   }
   const moduleIds = Object.keys(collections).map(name => RESOLVED_PREFIX + name)
 
+  function createSeoMeta(page: PageRecord, meta: PageMetaBase): SeoMeta {
+    const url = new URL(base.replace(/\/$/, '') + page.path, options.siteUrl)
+    const ogUrl = new URL(ogImagePath(page.path, base), options.siteUrl)
+    return {
+      url: url.href,
+      type: meta.layout === 'post' ? 'article' : 'website',
+      ogImage: page.meta.draft ? undefined : ogUrl.href,
+    }
+  }
+
+  async function createEntry(page: PageRecord, { filter, schema }: CollectionOptions) {
+    const input = MARKDOWN_RE.test(page.file)
+      ? page.meta
+      : { layout: 'home', ...options.fallback, ...page.meta }
+
+    let meta = (await validate(commonPageMeta, input, page.file)) as PageMetaBase
+    const toEntry = (): PageEntry => ({
+      path: page.path,
+      layout: meta.layout,
+      meta: { ...meta, ...createSeoMeta(page, meta) },
+    })
+
+    if (filter && !filter(toEntry())) return
+    if (schema) meta = (await validate(schema, meta, page.file)) as PageMetaBase
+
+    return toEntry()
+  }
+
   return {
     name: 'local:vite-plugin-virtual-page-collections',
+    configResolved(config) {
+      base = config.base
+    },
     configureServer(server) {
-      const unsubscribe = pages.onChange(() => {
+      const unsubscribe = options.pages.onChange(() => {
         for (const environment of Object.values(server.environments)) {
           for (const id of moduleIds) {
             const mod = environment.moduleGraph.getModuleById(id)
@@ -94,31 +143,23 @@ export function virtualPageCollections(options: PageCollectionsOptions): Plugin 
           this.error(`[vite-plugin-virtual-page-collections] unknown collection "${name}"`)
         }
 
-        const { filter = () => true, schema } = collections[name]
-        const records = await pages.getPages()
+        const records = await options.pages.getPages()
         const results = await Promise.all(
           records
-            .filter(page => MARKDOWN_RE.test(page.file))
-            .map(async page => {
+            .filter(page => !page.dynamic)
+            .map(page => {
               this.addWatchFile(page.file)
-              const meta = (await validate(commonPageMeta, page.meta, page.file)) as PageMetaBase
-              const entry = { path: page.path, layout: meta.layout, meta } as PageEntry
-
-              if (!filter(entry)) return
-              if (!schema) return entry
-
-              const validMeta = (await validate(schema, meta, page.file)) as PageMetaBase
-              return { ...entry, layout: validMeta.layout, meta: validMeta }
+              return createEntry(page, collections[name]!)
             })
         )
 
         const filtered = results.filter(entry => entry !== undefined)
-        const transformed = (await transformCollection?.(name, filtered)) ?? filtered
+        const transformed = (await options.transformCollection?.(name, filtered)) ?? filtered
         return `export default ${JSON.stringify(transformed)}`
       },
     },
     hotUpdate(update) {
-      if (!MARKDOWN_RE.test(update.file) || !pages.has(update.file)) return
+      if (!options.pages.has(update.file)) return
 
       const affected = moduleIds
         .map(id => this.environment.moduleGraph.getModuleById(id))

@@ -1,4 +1,5 @@
 import path from 'node:path'
+import process from 'node:process'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
@@ -27,6 +28,11 @@ export default defineConfig(() => {
   pageCtx.addReader(createVueReader())
   pageCtx.addReader(createMarkdownReader({ getFrontmatter: markdownVue.api.getFrontmatter }))
 
+  const fallbackMeta = {
+    title: 'Triska Mahfud Khoiri',
+    description: 'Welcome to my personal blog where I share insights, tutorials, and stories about web development',
+  }
+
   return {
     appType: 'custom',
     plugins: [
@@ -39,38 +45,18 @@ export default defineConfig(() => {
       }),
       virtualPageCollections({
         pages: pageCtx,
+        fallback: fallbackMeta,
+        siteUrl: process.env.SITE_URL || 'https://bytriska.my.id',
         collections: {
           post: {
             filter: entry => entry.path.startsWith('/posts/'),
             schema: postSchema,
           },
-        },
-        transformCollection(name, entries) {
-          if (name === 'post') {
-            entries.push({
-              path: '/',
-              layout: 'post',
-              meta: {
-                draft: false,
-                slug: '/',
-                title: 'Fake post title',
-                description: 'This post added from config',
-                layout: 'post',
-                author: 'Bot',
-                date: '2026-12-24',
-                tags: [],
-              },
-            })
-          }
-        },
+        }
       }),
       ogPrerenderer({
         pages: pageCtx,
-        fallback: {
-          title: 'Triska Mahfud Khoiri',
-          description:
-            'Welcome to my personal blog where I share insights, tutorials, and stories about web development',
-        },
+        fallback: fallbackMeta,
       }),
       vue({ include: [VUE_SFC_RE, MARKDOWN_RE] }),
       tailwindcss(),
