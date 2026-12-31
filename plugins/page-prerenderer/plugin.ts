@@ -42,9 +42,7 @@ export function pagePrerenderer(options: PagePrerendererOptions): Plugin {
 
         const url = new URL(this.environment.base.replace(/\/$/, '').concat(page.path), 'http://example.com')
         const response = await server.prerenderEntry(new Request(url, { headers: { accept: 'text/html' } }))
-        if (!response.ok) {
-          this.error(`[page-prerenderer] ${page.path} returned ${response.status}`)
-        }
+        if (!response.ok) throw this.error(`[page-prerenderer] ${page.path} returned ${response.status}`)
 
         const name = page.path.replace(/^\/|\/$/g, '') || 'index'
         const file = path.join(clientDir, `${name}.html`)
