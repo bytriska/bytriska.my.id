@@ -22,6 +22,7 @@
     "preview:node": "pnpm build:node && vite preview --config vite.config.node.ts",
     "preview:cf-worker": "pnpm build && vite preview",
     "deploy": "cf deploy",
+    "deploy:preview": "cf previews deploy",
     "lint": "eslint --cache . && prettier --cache --check .",
     "lint:fix": "eslint --cache --fix . && prettier --cache --write .",
     "postinstall": "simple-git-hooks"
