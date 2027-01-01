@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { PostFrontmatter } from '@/types'
 import { AtSignIcon, ChevronDownIcon, CircleArrowUpIcon, TextAlignStartIcon } from '@lucide/vue'
-import { unrefElement, useEventListener, useMediaQuery, useWindowScroll } from '@vueuse/core'
+import { unrefElement, useEventListener, useMediaQuery } from '@vueuse/core'
 import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ModeSwitcher } from '@/components/mode-switcher'
@@ -89,9 +89,8 @@ watch(
   value => value && close()
 )
 
-const scroll = useWindowScroll()
 function scrollToTop() {
-  scroll.y.value = 0
+  window.scrollTo({ top: 0 })
 }
 </script>
 
@@ -113,7 +112,7 @@ function scrollToTop() {
     </div>
 
     <header
-      class="post-layout__header root:[--layout-container-width:var(--container-5xl)]! root:[--header-navbar-height:3.5rem]! root:[--header-tocbar-height:2.5rem]! sm:root:[--header-tocbar-height:0px]! border-b bg-background/80 backdrop-blur-sm"
+      class="post-layout__header root:[--layout-container-width:var(--container-5xl)]! root:[--header-navbar-height:3.5rem]! root:[--header-tocbar-height:2.5rem]! lg:root:[--header-tocbar-height:0px]! border-b bg-background/80 backdrop-blur-sm"
     >
       <div
         class="w-full min-h-(--header-navbar-height) max-w-(--layout-container-width) flex items-center gap-4 px-4 mx-auto"
@@ -160,7 +159,7 @@ function scrollToTop() {
       <div class="absolute inset-x-2 h-px bg-border" />
 
       <div
-        class="w-full min-h-(--header-tocbar-height) max-w-(--layout-container-width) flex items-center gap-4 px-4 mx-auto sm:hidden [&_button]:font-normal [&_button]:text-muted-foreground [&_button]:gap-2"
+        class="w-full min-h-(--header-tocbar-height) max-w-(--layout-container-width) flex items-center gap-4 px-4 mx-auto lg:hidden [&_button]:font-normal [&_button]:text-muted-foreground [&_button]:gap-2"
       >
         <Button
           ref="header-tocbar__drawer-trigger-toc"
@@ -185,7 +184,7 @@ function scrollToTop() {
         </Button>
       </div>
 
-      <CollapsibleRoot data-drawer-region class="sm:hidden" :open="activeDrawerId !== null">
+      <CollapsibleRoot data-drawer-region class="lg:hidden" :open="activeDrawerId !== null">
         <CollapsibleContent
           id="header-drawer__content"
           class="overflow-hidden motion-safe:data-[state=open]:animate-collapsible-down motion-safe:data-[state=closed]:animate-collapsible-up motion-safe:data-[state=closed]:fill-mode-forwards"

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ButtonProps } from '../ui/button'
 import { ContrastIcon } from '@lucide/vue'
-import { useColorMode } from '@vueuse/core'
+import { useColorMode, useMounted } from '@vueuse/core'
 import { Toggle } from 'reka-ui'
 import { cn } from 'tailwind-variants'
 import { computed } from 'vue'
@@ -15,9 +15,16 @@ withDefaults(defineProps<ModeSwitcherProps>(), {
   variant: 'ghost',
 })
 
-const mode = useColorMode()
+const mode = useColorMode({
+  onChanged(value, apply) {
+    if (typeof document === 'undefined') return
+    if (!document.documentElement.classList.contains(value)) apply(value)
+  },
+})
+
+const isMounted = useMounted()
 const isDark = computed({
-  get: () => mode.value === 'dark',
+  get: () => isMounted.value && mode.value === 'dark',
   set: value => {
     mode.value = value ? 'dark' : 'light'
   },
