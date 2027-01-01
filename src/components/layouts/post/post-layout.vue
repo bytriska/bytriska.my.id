@@ -83,12 +83,6 @@ watch(
   () => close()
 )
 
-const isSm = useMediaQuery('(width >= 40rem)')
-watch(
-  () => isSm.value,
-  value => value && activeDrawerId.value === 'nav' && close()
-)
-
 const isLg = useMediaQuery('(width >= 64rem)')
 watch(
   () => isLg.value,
@@ -119,7 +113,7 @@ function scrollToTop() {
     </div>
 
     <header
-      class="post-layout__header root:[--layout-container-width:var(--container-5xl)]! root:[--header-navbar-height:3.5rem]! root:[--header-tocbar-height:2.5rem]! border-b bg-background/80 backdrop-blur-sm"
+      class="post-layout__header root:[--layout-container-width:var(--container-5xl)]! root:[--header-navbar-height:3.5rem]! root:[--header-tocbar-height:2.5rem]! sm:root:[--header-tocbar-height:0px]! border-b bg-background/80 backdrop-blur-sm"
     >
       <div
         class="w-full min-h-(--header-navbar-height) max-w-(--layout-container-width) flex items-center gap-4 px-4 mx-auto"
@@ -129,7 +123,7 @@ function scrollToTop() {
           <span>bytriska</span>
         </Link>
 
-        <nav aria-label="Main" data-show="sm md lg xl">
+        <nav aria-label="Main" class="hidden sm:block">
           <ul class="flex items-center list-none [&_a]:font-normal [&_a]:text-foreground">
             <li v-for="navigation in mainNavigationList" :key="navigation.href">
               <Link :href="navigation.href">
@@ -140,8 +134,8 @@ function scrollToTop() {
         </nav>
 
         <div class="flex items-center gap-4 ms-auto">
-          <ModeSwitcher data-show="sm md lg xl" unstyled />
-          <Link href="https://github.com/bytriska" data-show="sm md lg xl" unstyled>
+          <ModeSwitcher class="hidden sm:inline-flex" unstyled />
+          <Link href="https://github.com/bytriska" class="hidden sm:inline-flex" unstyled>
             <GithubIcon aria-hidden="true" />
             <span class="sr-only">Github (open in new tab)</span>
           </Link>
@@ -149,7 +143,7 @@ function scrollToTop() {
             ref="header-navbar__drawer-trigger-nav"
             unstyled
             data-drawer-region
-            data-show="base"
+            class="sm:hidden"
             aria-controls="header-drawer__content"
             :aria-expanded="activeDrawerId === 'nav' ? 'true' : 'false'"
             @click="toggle('nav')"
@@ -166,8 +160,7 @@ function scrollToTop() {
       <div class="absolute inset-x-2 h-px bg-border" />
 
       <div
-        data-show="base sm md"
-        class="w-full min-h-(--header-tocbar-height) max-w-(--layout-container-width) flex items-center gap-4 px-4 mx-auto [&_button]:font-normal [&_button]:text-muted-foreground [&_button]:gap-2"
+        class="w-full min-h-(--header-tocbar-height) max-w-(--layout-container-width) flex items-center gap-4 px-4 mx-auto sm:hidden [&_button]:font-normal [&_button]:text-muted-foreground [&_button]:gap-2"
       >
         <Button
           ref="header-tocbar__drawer-trigger-toc"
@@ -192,12 +185,7 @@ function scrollToTop() {
         </Button>
       </div>
 
-      <CollapsibleRoot
-        ref="header-drawer"
-        data-drawer-region
-        data-show="base sm md"
-        :open="activeDrawerId !== null"
-      >
+      <CollapsibleRoot data-drawer-region class="sm:hidden" :open="activeDrawerId !== null">
         <CollapsibleContent
           id="header-drawer__content"
           class="overflow-hidden motion-safe:data-[state=open]:animate-collapsible-down motion-safe:data-[state=closed]:animate-collapsible-up motion-safe:data-[state=closed]:fill-mode-forwards"
@@ -205,6 +193,7 @@ function scrollToTop() {
           <div class="absolute inset-x-2 h-px bg-border" />
 
           <div
+            ref="header-drawer"
             class="max-h-[calc(70dvh-var(--layout-row-2))] overflow-y-auto overscroll-contain p-4 pt-2"
           >
             <div v-if="renderedDrawerId === 'nav'">
@@ -242,12 +231,12 @@ function scrollToTop() {
 
     <main
       id="main"
-      class="post-layout__main root:[--layout-container-width:var(--container-5xl)]! root:[--main-content-width:var(--container-2xl)]! lg:layout:[--main-toc-width:268px]!"
+      class="post-layout__main grid grid-cols-[minmax(0,var(--main-content-width))] justify-center lg:grid-cols-[minmax(0,var(--main-content-width))_minmax(0,var(--main-toc-width))] lg:gap-8 root:[--layout-container-width:var(--container-5xl)]! root:[--main-content-width:var(--container-2xl)]! lg:layout:[--main-toc-width:268px]!"
     >
       <slot />
 
-      <aside data-show="lg xl" class="main-toc">
-        <div class="main-toc__inner py-16 pe-4">
+      <aside class="main-toc hidden lg:block">
+        <div class="main-toc__inner py-16 px-4">
           <h2 id="toc__title" class="inline-flex items-center gap-2 [&_svg]:size-4">
             <TextAlignStartIcon aria-hidden="true" />
             <span>On this page</span>
@@ -336,16 +325,6 @@ function scrollToTop() {
   grid-area: main;
   max-width: var(--layout-container-width);
   margin-inline: auto;
-
-  display: grid;
-  grid-template-columns: minmax(0, var(--main-content-width));
-  justify-content: center;
-
-  @media (width >= 64rem) {
-    grid-template-columns:
-      minmax(0, var(--main-content-width))
-      minmax(0, var(--main-toc-width));
-  }
 
   .main-toc__inner {
     position: sticky;
