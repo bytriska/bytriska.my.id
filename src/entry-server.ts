@@ -60,6 +60,22 @@ function preloadLinks(modules: Set<string> = new Set()) {
       if (file.endsWith('.js'))
         return [{ rel: 'modulepreload', href: file, crossorigin: '' }] as Link[]
       if (file.endsWith('.css')) return [{ rel: 'stylesheet', href: file }] as Link[]
+      if (file.endsWith('.woff'))
+        return [
+          { rel: 'preload', href: file, as: 'font', type: 'font/woff', crossorigin: '' },
+        ] as Link[]
+      if (file.endsWith('.woff2'))
+        return [
+          { rel: 'preload', href: file, as: 'font', type: 'font/woff2', crossorigin: '' },
+        ] as Link[]
+      if (file.endsWith('.gif'))
+        return [{ rel: 'preload', href: file, as: 'image', type: 'image/gif' }] as Link[]
+      if (file.endsWith('.jpg') || file.endsWith('.jpeg'))
+        return [{ rel: 'preload', href: file, as: 'image', type: 'image/jpeg' }] as Link[]
+      if (file.endsWith('.png'))
+        return [{ rel: 'preload', href: file, as: 'image', type: 'image/png' }] as Link[]
+      if (file.endsWith('.webp'))
+        return [{ rel: 'preload', href: file, as: 'image', type: 'image/webp' }] as Link[]
       return []
     })
 }
