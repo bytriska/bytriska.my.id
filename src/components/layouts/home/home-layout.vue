@@ -109,7 +109,7 @@ watch(
           <span>bytriska</span>
         </Link>
 
-        <nav aria-label="Main" data-show="sm md lg xl">
+        <nav aria-label="Main" class="hidden sm:block">
           <ul class="flex items-center list-none [&_a]:font-normal [&_a]:text-foreground">
             <li v-for="navigation in mainNavigationList" :key="navigation.href">
               <Link :href="navigation.href">
@@ -120,8 +120,8 @@ watch(
         </nav>
 
         <div class="flex items-center gap-4 ms-auto">
-          <ModeSwitcher data-show="sm md lg xl" unstyled />
-          <Link href="https://github.com/bytriska" data-show="sm md lg xl" unstyled>
+          <ModeSwitcher class="hidden sm:inline-flex" unstyled />
+          <Link href="https://github.com/bytriska" class="hidden sm:inline-flex" unstyled>
             <GithubIcon aria-hidden="true" />
             <span class="sr-only">Github (open in new tab)</span>
           </Link>
@@ -129,7 +129,7 @@ watch(
             ref="header-navbar__drawer-trigger"
             unstyled
             data-drawer-region
-            data-show="base"
+            class="sm:hidden"
             aria-controls="header-drawer__content"
             :aria-expanded="openDrawer ? 'true' : 'false'"
             @click="toggle"
@@ -143,7 +143,7 @@ watch(
         </div>
       </div>
 
-      <CollapsibleRoot ref="header-drawer" data-drawer-region data-show="base" :open="openDrawer">
+      <CollapsibleRoot ref="header-drawer" data-drawer-region class="sm:hidden" :open="openDrawer">
         <CollapsibleContent
           id="header-drawer__content"
           class="overflow-hidden motion-safe:data-[state=open]:animate-collapsible-down motion-safe:data-[state=closed]:animate-collapsible-up motion-safe:data-[state=closed]:fill-mode-forwards"
