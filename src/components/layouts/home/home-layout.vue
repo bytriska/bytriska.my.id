@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PageFrontmatter } from '@/types'
+import type { MarkdownFrontmatter, MarkdownHeading } from '@/lib/markdown/types'
 import { AtSignIcon, ChevronDownIcon } from '@lucide/vue'
 import { unrefElement, useEventListener, useMediaQuery } from '@vueuse/core'
 import { nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -12,7 +12,8 @@ import { Link } from '@/components/ui/link'
 import { mainNavigationList } from '../shared'
 
 export interface HomeLayoutProps {
-  meta: PageFrontmatter
+  frontmatter: MarkdownFrontmatter
+  toc: MarkdownHeading[]
 }
 
 export interface HomeLayoutSlots {

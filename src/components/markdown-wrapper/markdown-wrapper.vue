@@ -1,13 +1,13 @@
 <script lang="ts">
-import type { PageFrontmatter, PostFrontmatter } from '@/types'
+import type { MarkdownFrontmatter, MarkdownHeading } from '@/lib/markdown/types'
 import { useRoute } from 'vue-router'
 import { HomeLayout } from '@/components/layouts/home'
 import { PostLayout } from '@/components/layouts/post'
 import { ArticleTemplate } from '@/components/templates/article'
-import { isHome, isPost } from '@/lib/route'
 
 export interface MarkdownWrapperProps {
-  frontmatter: PageFrontmatter | PostFrontmatter
+  frontmatter: MarkdownFrontmatter
+  toc: MarkdownHeading[]
 }
 
 export interface MarkdownWrapperSlots {
@@ -23,14 +23,14 @@ const route = useRoute()
 </script>
 
 <template>
-  <PostLayout v-if="isPost(route)" :meta="$props.frontmatter as PostFrontmatter">
+  <PostLayout v-if="$props.frontmatter.layout === 'post'" :frontmatter="$props.frontmatter" :toc="$props.toc">
     <ArticleTemplate :title="$props.frontmatter.title" :tagline="$props.frontmatter.description">
       <section class="prose">
         <slot />
       </section>
     </ArticleTemplate>
   </PostLayout>
-  <HomeLayout v-else-if="isHome(route)" :meta="$props.frontmatter">
+  <HomeLayout v-else-if="$props.frontmatter.layout === 'home'" :frontmatter="$props.frontmatter" :toc="$props.toc">
     <ArticleTemplate :title="$props.frontmatter.title" :tagline="$props.frontmatter.description">
       <section class="prose">
         <slot />

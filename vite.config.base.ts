@@ -19,7 +19,7 @@ import { postSchema } from './src/lib/collections/post.ts'
 export default defineConfig(() => {
   const markdownVue = createMarkdownVue({
     applyTemplate({ html, frontmatter, headers }) {
-      const props = escapeVueProps({ frontmatter: { ...frontmatter, toc: headers } })
+      const props = escapeVueProps({ frontmatter, toc: headers })
       return `<MarkdownWrapper v-bind="${props}">${html}</MarkdownWrapper>`
     },
   })

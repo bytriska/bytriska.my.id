@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PostFrontmatter } from '@/types'
+import type { MarkdownFrontmatter, MarkdownHeading } from '@/lib/markdown/types'
 import { AtSignIcon, ChevronDownIcon, CircleArrowUpIcon, TextAlignStartIcon } from '@lucide/vue'
 import { unrefElement, useEventListener, useMediaQuery, useWindowScroll } from '@vueuse/core'
 import { nextTick, ref, useTemplateRef, watch } from 'vue'
@@ -13,7 +13,8 @@ import { Link } from '@/components/ui/link'
 import { mainNavigationList } from '../shared'
 
 export interface PostLayoutProps {
-  meta: PostFrontmatter
+  frontmatter: MarkdownFrontmatter
+  toc: MarkdownHeading[]
 }
 
 export interface PostLayoutSlots {
@@ -221,7 +222,7 @@ function scrollToTop() {
 
             <div v-if="renderedDrawerId === 'toc'">
               <nav aria-label="On this page">
-                <TocTree :toc="$props.meta.toc" />
+                <TocTree :toc="$props.toc" />
               </nav>
             </div>
           </div>
@@ -243,7 +244,7 @@ function scrollToTop() {
           </h2>
 
           <nav aria-labelledby="toc__title">
-            <TocTree :toc="$props.meta.toc" class="mt-6" />
+            <TocTree :toc="$props.toc" class="mt-6" />
           </nav>
         </div>
       </aside>

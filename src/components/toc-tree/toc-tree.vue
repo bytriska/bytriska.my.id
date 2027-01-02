@@ -1,9 +1,9 @@
 <script lang="ts">
-import type { MarkdownHeading } from '@/types'
+import type { MarkdownHeading } from '@/lib/markdown/types'
 import { Link } from '@/components/ui/link'
 
 export interface TocTreeProps {
-  toc?: (MarkdownHeading & { link?: string })[]
+  toc: MarkdownHeading[]
 }
 </script>
 
@@ -13,7 +13,7 @@ defineProps<TocTreeProps>()
 
 <template>
   <ul
-    v-if="$props.toc?.length"
+    v-if="$props.toc.length"
     class="flex flex-col list-none [&_a]:font-normal [&_a]:text-foreground [&_a]:justify-start [&_a]:px-0"
   >
     <li v-for="heading in $props.toc" :key="heading.slug">
